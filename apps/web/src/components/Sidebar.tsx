@@ -11,6 +11,8 @@ import {
 } from "./chat/threadContextDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
+import { PromptLibraryEditorDialog } from "./sidebar/PromptLibraryEditorDialog";
+import { PromptLibraryShelf } from "./sidebar/PromptLibraryShelf";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
@@ -3731,6 +3733,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          <PromptLibraryShelf />
+          <PromptLibraryEditorDialog />
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext
