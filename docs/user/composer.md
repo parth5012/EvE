@@ -100,6 +100,20 @@ On web and desktop, select **Edit from here** under a sent message to rewind the
 
 Rewinding removes later messages from the active thread and provider history (requires provider rewind support), but cannot undo external actions or separate provider memory.
 
+## Prompt library
+
+On web and desktop, keep reusable prompts in the **Prompt Library** at the top of
+the sidebar. Use `＋` to save the current composer text, give it a name, and edit
+or delete it later from the expanded list. Selecting a saved prompt inserts its
+text into the current composer without removing it from the library or clearing
+what you have already typed.
+
+Saved prompts stay on this device and browser profile. You can also find them in
+the command palette (`Cmd+K` / `Ctrl+K`) under **Prompt Library**, or save the
+current prompt there with **Save current prompt to library**.
+
+Unlike the prompt stash below, library entries are permanent and reusable.
+
 ## Prompt stash
 
 On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash the current draft and its attachments (wait for uploads to finish first). Press the same shortcut in an empty composer to restore the stash (or open the stash menu if you have multiple).

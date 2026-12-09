@@ -64,6 +64,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
+  BookOpenIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -290,6 +291,9 @@ import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { openUseInAnotherApp } from "./mcp/useInAnotherAppDialogStore";
 import { ProjectContentSearchDialog } from "./search/ProjectContentSearchDialog";
 import { primaryServerKeybindingsAtom } from "../state/server";
+import { filterLibraryPrompts } from "./sidebar/PromptLibraryShelf.logic";
+import { usePromptLibraryStore } from "../promptLibraryStore";
+import { usePromptLibraryUiStore } from "../promptLibraryUiStore";
 import { resolveShortcutCommand, threadJumpIndexFromCommand } from "../keybindings";
 import { CommandDialog, CommandDialogPopup, CommandFooterAction } from "./ui/command";
 import { Button } from "./ui/button";
@@ -465,6 +469,7 @@ function OpenCommandPaletteDialog(props: {
   const messages = useMessages();
   const router = useRouter();
   const navigate = useNavigate();
+  const composerHandleRef = useComposerHandleContext();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
   const { environments } = useEnvironments();
@@ -553,6 +558,8 @@ function OpenCommandPaletteDialog(props: {
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
+  const promptLibraryEntries = usePromptLibraryStore((state) => state.entries);
+  const openPromptLibraryNew = usePromptLibraryUiStore((state) => state.openNew);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
@@ -2070,7 +2077,59 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  actionItems.push({
+    kind: "action",
+    value: "prompt-library:save",
+    searchTerms: ["save current prompt", "prompt library"],
+    title: "Save current prompt to library",
+    icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      const text = composerHandleRef?.current?.readSnapshot().value ?? "";
+      if (!text.trim()) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "info",
+            title: "Nothing to save",
+            description: "Type a prompt in the composer first.",
+          }),
+        );
+        return;
+      }
+      openPromptLibraryNew(text);
+    },
+  });
+
+  const promptLibraryGroup: CommandPaletteGroup = {
+    value: "prompt-library",
+    label: "Prompt Library",
+    items: filterLibraryPrompts(promptLibraryEntries, deferredQuery).map((entry) => ({
+      kind: "action",
+      value: `prompt-library:${entry.id}`,
+      searchTerms: [entry.title],
+      title: entry.title,
+      description: "Prompt Library",
+      icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        const composer = composerHandleRef?.current;
+        if (!composer || !composer.insertTextAtEnd(entry.text, { ensureLeadingBoundary: true })) {
+          toastManager.add(
+            stackedThreadToast({
+              type: "error",
+              title: "Couldn't insert prompt",
+              description: "Open a thread and try again.",
+            }),
+          );
+          return;
+        }
+        composer.focusAtEnd();
+      },
+    })),
+  };
+
+  const rootGroups = [
+    ...buildRootGroups({ actionItems, recentThreadItems }, messages),
+    ...(promptLibraryGroup.items.length > 0 ? [promptLibraryGroup] : []),
+  ];
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
