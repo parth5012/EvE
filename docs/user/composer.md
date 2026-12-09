@@ -25,6 +25,20 @@ Find queued messages below the conversation or above the mobile composer. **Edit
 
 After a stop or restart, choose **Resume** in an empty composer to release paused messages. Mobile queues offline and resumes uploads on reconnect.
 
+## Prompt library
+
+On web and desktop, keep reusable prompts in the **Prompt Library** at the top of
+the sidebar. Use `＋` to save the current composer text, give it a name, and edit
+or delete it later from the expanded list. Selecting a saved prompt inserts its
+text into the current composer without removing it from the library or clearing
+what you have already typed.
+
+Saved prompts stay on this device and browser profile. You can also find them in
+the command palette (`Cmd+K` / `Ctrl+K`) under **Prompt Library**, or save the
+current prompt there with **Save current prompt to library**.
+
+Unlike the prompt stash below, library entries are permanent and reusable.
+
 ## Prompt stash
 
 On web and desktop, `Cmd/Ctrl+S` stashes a draft after uploads finish. Press it in an empty composer to restore. Uploaded files require the original environment and expire after 24 hours. Choose **Attach again** if needed. Use Up and Down in an empty composer to recall sent prompts.
