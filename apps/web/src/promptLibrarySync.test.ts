@@ -1,0 +1,117 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  clearSyncConfig,
+  createRemotePrompt,
+  deleteRemotePrompt,
+  fetchRemotePrompts,
+  PROMPT_LIBRARY_SYNC_KEY,
+  readSyncConfig,
+  remoteToLocal,
+  updateRemotePrompt,
+  writeSyncConfig,
+} from "./promptLibrarySync";
+
+function createStorage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() {
+      return values.size;
+    },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => [...values.keys()][index] ?? null,
+    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => { values.set(key, value); },
+  };
+}
+
+const config = { apiBase: "https://example.test", token: "scoped-token" };
+const remote = {
+  slug: "review",
+  title: "Review",
+  body: "Review this diff",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-02T00:00:00Z",
+};
+
+describe("promptLibrarySync", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", createStorage());
+    vi.restoreAllMocks();
+  });
+  afterEach(() => {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it("stores and reads a trimmed config", () => {
+    expect(readSyncConfig()).toBeNull();
+    writeSyncConfig("  https://example.test/  ", "  scoped-token  ");
+    expect(readSyncConfig()).toEqual(config);
+    expect(localStorage.getItem(PROMPT_LIBRARY_SYNC_KEY)).toBeTruthy();
+    clearSyncConfig();
+    expect(readSyncConfig()).toBeNull();
+  });
+
+  it("maps a remote prompt to a local entry", () => {
+    expect(remoteToLocal(remote)).toEqual({
+      id: "review",
+      title: "Review",
+      text: "Review this diff",
+      createdAt: remote.created_at,
+      updatedAt: remote.updated_at,
+    });
+  });
+
+  it("fetches and decodes the shared prompt list", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [remote], next_cursor: null, count: 1 }),
+      })),
+    );
+
+    const entries = await fetchRemotePrompts(config);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.id).toBe("review");
+    expect(fetch).toHaveBeenCalledWith(
+      "https://example.test/prompts/api/prompts?limit=100",
+      { cache: "no-store" },
+    );
+  });
+
+  it("sends the scoped token on writes", async () => {
+    const mockFetch = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => remote,
+    }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    await createRemotePrompt(config, { title: "Review", text: "Review this diff" });
+    const [createUrl, createInit] = mockFetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(createUrl).toBe("https://example.test/prompts/api/prompts");
+    expect(createInit.method).toBe("POST");
+    expect((createInit.headers as Record<string, string>)["X-Prompt-Client-Token"]).toBe(
+      "scoped-token",
+    );
+
+    await updateRemotePrompt(config, remoteToLocal(remote));
+    const [updateUrl, updateInit] = mockFetch.mock.calls[1] as unknown as [string, RequestInit];
+    expect(updateUrl).toBe("https://example.test/prompts/api/prompts/review");
+    expect(updateInit.method).toBe("PATCH");
+
+    await deleteRemotePrompt(config, remoteToLocal(remote));
+    const [deleteUrl, deleteInit] = mockFetch.mock.calls[2] as unknown as [string, RequestInit];
+    expect(deleteUrl).toBe("https://example.test/prompts/api/prompts/review");
+    expect(deleteInit.method).toBe("DELETE");
+  });
+
+  it("throws on a failed response", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })));
+    await expect(fetchRemotePrompts(config)).rejects.toThrow("401");
+  });
+});

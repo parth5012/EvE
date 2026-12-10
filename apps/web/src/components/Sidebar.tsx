@@ -17,6 +17,7 @@ import {
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { PromptLibraryEditorDialog } from "./sidebar/PromptLibraryEditorDialog";
+import { PromptLibrarySettingsDialog } from "./sidebar/PromptLibrarySettingsDialog";
 import { PromptLibraryShelf } from "./sidebar/PromptLibraryShelf";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
@@ -4159,6 +4160,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
           <PromptLibraryShelf />
           <PromptLibraryEditorDialog />
+          <PromptLibrarySettingsDialog />
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
               <DndContext

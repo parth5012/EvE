@@ -1,0 +1,167 @@
+import * as Schema from "effect/Schema";
+
+import type { LibraryPrompt } from "./promptLibraryStore";
+
+export const PROMPT_LIBRARY_SYNC_KEY = "t3code:prompt-library-sync:v1";
+const DEFAULT_API_BASE = "https://cron-system.vercel.app";
+
+const SyncConfigSchema = Schema.Struct({
+  apiBase: Schema.String,
+  token: Schema.String,
+});
+type SyncConfig = typeof SyncConfigSchema.Type;
+
+const RemotePromptSchema = Schema.Struct({
+  slug: Schema.String,
+  title: Schema.String,
+  body: Schema.String,
+  created_at: Schema.String,
+  updated_at: Schema.String,
+});
+
+const RemoteListSchema = Schema.Struct({
+  items: Schema.Array(RemotePromptSchema),
+});
+
+function readRaw(): unknown {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(PROMPT_LIBRARY_SYNC_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readSyncConfig(): SyncConfig | null {
+  const parsed = readRaw();
+  if (!parsed || typeof parsed !== "object") return null;
+  const candidate = parsed as { apiBase?: unknown; token?: unknown };
+  if (typeof candidate.apiBase !== "string" || typeof candidate.token !== "string") {
+    return null;
+  }
+  if (!candidate.apiBase.trim() || !candidate.token.trim()) return null;
+  return {
+    apiBase: candidate.apiBase.trim().replace(/\/$/, ""),
+    token: candidate.token.trim(),
+  };
+}
+
+export function writeSyncConfig(apiBase: string, token: string): void {
+  const config: SyncConfig = {
+    apiBase: apiBase.trim().replace(/\/$/, "") || DEFAULT_API_BASE,
+    token: token.trim(),
+  };
+  try {
+    localStorage.setItem(PROMPT_LIBRARY_SYNC_KEY, JSON.stringify(config));
+  } catch {
+    // In-memory-only sessions simply stay local; the UI reports the failure.
+  }
+}
+
+export function clearSyncConfig(): void {
+  try {
+    localStorage.removeItem(PROMPT_LIBRARY_SYNC_KEY);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
+}
+
+export function defaultApiBase(): string {
+  return DEFAULT_API_BASE;
+}
+
+export function remoteToLocal(remote: {
+  slug: string;
+  title: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}): LibraryPrompt {
+  return {
+    id: remote.slug,
+    title: remote.title,
+    text: remote.body,
+    createdAt: remote.created_at,
+    updatedAt: remote.updated_at,
+  };
+}
+
+async function parseResponse(response: Response): Promise<unknown> {
+  if (!response.ok) {
+    throw new Error(`Prompt library request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+function writeHeaders(config: SyncConfig): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    "X-Prompt-Client-Token": config.token,
+  };
+}
+
+export async function fetchRemotePrompts(config: SyncConfig): Promise<LibraryPrompt[]> {
+  const response = await fetch(
+    `${config.apiBase}/prompts/api/prompts?limit=100`,
+    { cache: "no-store" },
+  );
+  const decoded = Schema.decodeUnknownSync(RemoteListSchema)(await parseResponse(response));
+  return decoded.items.map(remoteToLocal);
+}
+
+function slugFromTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+export async function createRemotePrompt(
+  config: SyncConfig,
+  input: { title: string; text: string },
+): Promise<LibraryPrompt> {
+  const slug = slugFromTitle(input.title);
+  const response = await fetch(`${config.apiBase}/prompts/api/prompts`, {
+    method: "POST",
+    headers: writeHeaders(config),
+    body: JSON.stringify({
+      title: input.title,
+      ...(slug ? { slug } : {}),
+      body: input.text,
+    }),
+  });
+  return remoteToLocal(
+    Schema.decodeUnknownSync(RemotePromptSchema)(await parseResponse(response)),
+  );
+}
+
+export async function updateRemotePrompt(
+  config: SyncConfig,
+  entry: LibraryPrompt,
+): Promise<LibraryPrompt> {
+  const response = await fetch(
+    `${config.apiBase}/prompts/api/prompts/${encodeURIComponent(entry.id)}`,
+    {
+      method: "PATCH",
+      headers: writeHeaders(config),
+      body: JSON.stringify({ title: entry.title, body: entry.text }),
+    },
+  );
+  return remoteToLocal(
+    Schema.decodeUnknownSync(RemotePromptSchema)(await parseResponse(response)),
+  );
+}
+
+export async function deleteRemotePrompt(
+  config: SyncConfig,
+  entry: LibraryPrompt,
+): Promise<void> {
+  const response = await fetch(
+    `${config.apiBase}/prompts/api/prompts/${encodeURIComponent(entry.id)}`,
+    { method: "DELETE", headers: writeHeaders(config) },
+  );
+  await parseResponse(response);
+}

@@ -81,6 +81,8 @@ export interface PromptLibraryStoreState {
     input: { title: string; text: string },
   ) => { entry: LibraryPrompt | null; durable: boolean };
   removePrompt: (id: string) => { entry: LibraryPrompt | null; durable: boolean };
+  /** Replace the local cache with prompts loaded from the shared API. */
+  replaceEntries: (entries: ReadonlyArray<LibraryPrompt>) => { durable: boolean };
 }
 
 export const usePromptLibraryStore = create<PromptLibraryStoreState>()((set, get) => ({
@@ -128,6 +130,11 @@ export const usePromptLibraryStore = create<PromptLibraryStoreState>()((set, get
     const { durable } = persistEntries(entries);
     set(() => ({ entries }));
     return { entry, durable };
+  },
+  replaceEntries: (entries) => {
+    const { durable } = persistEntries(entries);
+    set(() => ({ entries }));
+    return { durable };
   },
 }));
 

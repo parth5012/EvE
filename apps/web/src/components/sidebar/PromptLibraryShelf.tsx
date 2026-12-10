@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as Schema from "effect/Schema";
 import {
   BookOpenIcon,
   ChevronDownIcon,
   PlusIcon,
+  Settings2Icon,
   SquarePenIcon,
   Trash2Icon,
 } from "lucide-react";
 
+import { syncNow } from "../../promptLibraryActions";
+import { readSyncConfig } from "../../promptLibrarySync";
 import { filterLibraryPrompts, libraryPromptPreview } from "./PromptLibraryShelf.logic";
 import { Input } from "../ui/input";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -35,10 +38,15 @@ export function PromptLibraryShelf() {
   const openNew = usePromptLibraryUiStore((state) => state.openNew);
   const openEdit = usePromptLibraryUiStore((state) => state.openEdit);
   const openDelete = usePromptLibraryUiStore((state) => state.openDelete);
+  const openSettings = usePromptLibraryUiStore((state) => state.openSettings);
   const composerHandle = useComposerHandleContext();
   const [expanded, setExpanded] = useLocalStorage(EXPANDED_KEY, false, Schema.Boolean);
   const [query, setQuery] = useState("");
   const visibleEntries = filterLibraryPrompts(entries, query);
+
+  useEffect(() => {
+    if (readSyncConfig()) void syncNow();
+  }, []);
 
   function handleInsert(text: string): void {
     const composer = composerHandle?.current;
@@ -89,6 +97,14 @@ export function PromptLibraryShelf() {
           className="rounded-md p-1 text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
         >
           <PlusIcon aria-hidden className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Prompt Library sync settings"
+          onClick={openSettings}
+          className="rounded-md p-1 text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+        >
+          <Settings2Icon aria-hidden className="size-3.5" />
         </button>
       </div>
 
