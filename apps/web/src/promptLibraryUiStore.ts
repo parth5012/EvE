@@ -12,13 +12,20 @@ export type PromptLibraryEditorSession =
       readonly id: number;
       readonly promptId: string;
       readonly confirmDelete: boolean;
-    };
+    }
+  | { readonly kind: "settings"; readonly id: number };
+
+export type PromptLibraryPromptSession = Exclude<
+  PromptLibraryEditorSession,
+  { readonly kind: "settings" }
+>;
 
 interface PromptLibraryUiStore {
   session: PromptLibraryEditorSession | null;
   openNew: (sourceText: string) => void;
   openEdit: (promptId: string) => void;
   openDelete: (promptId: string) => void;
+  openSettings: () => void;
   close: () => void;
 }
 
@@ -32,5 +39,6 @@ export const usePromptLibraryUiStore = create<PromptLibraryUiStore>((set) => ({
     set({ session: { kind: "edit", id: ++nextSessionId, promptId, confirmDelete: false } }),
   openDelete: (promptId) =>
     set({ session: { kind: "edit", id: ++nextSessionId, promptId, confirmDelete: true } }),
+  openSettings: () => set({ session: { kind: "settings", id: ++nextSessionId } }),
   close: () => set({ session: null }),
 }));

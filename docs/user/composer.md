@@ -108,9 +108,14 @@ or delete it later from the expanded list. Selecting a saved prompt inserts its
 text into the current composer without removing it from the library or clearing
 what you have already typed.
 
-Saved prompts stay on this device and browser profile. You can also find them in
-the command palette (`Cmd+K` / `Ctrl+K`) under **Prompt Library**, or save the
-current prompt there with **Save current prompt to library**.
+By default, saved prompts stay on this device and browser profile. To share them
+across clients, open **Prompt Library sync settings** (the gear next to the shelf
+title) and enter the shared API base URL plus a client token. Prompts then read
+from and write to the server; without a token the library stays local-only.
+
+You can also find prompts in the command palette (`Cmd+K` / `Ctrl+K`) under
+**Prompt Library**, or save the current prompt there with **Save current prompt
+to library**.
 
 Unlike the prompt stash below, library entries are permanent and reusable.
 
