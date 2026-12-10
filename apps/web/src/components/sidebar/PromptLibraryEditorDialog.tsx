@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { addPrompt, removePrompt, updatePrompt } from "../../promptLibraryActions";
 import { defaultLibraryTitle } from "./PromptLibraryShelf.logic";
 import { Button } from "../ui/button";
 import {
@@ -18,7 +19,7 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { usePromptLibraryStore } from "../../promptLibraryStore";
 import {
   usePromptLibraryUiStore,
-  type PromptLibraryEditorSession,
+  type PromptLibraryPromptSession,
 } from "../../promptLibraryUiStore";
 
 function notifyNotDurable(): void {
@@ -32,14 +33,11 @@ function notifyNotDurable(): void {
 }
 
 function PromptLibraryEditor(props: {
-  readonly session: PromptLibraryEditorSession;
+  readonly session: PromptLibraryPromptSession;
   readonly close: () => void;
 }) {
   const { session, close } = props;
   const entries = usePromptLibraryStore((state) => state.entries);
-  const addPrompt = usePromptLibraryStore((state) => state.addPrompt);
-  const updatePrompt = usePromptLibraryStore((state) => state.updatePrompt);
-  const removePrompt = usePromptLibraryStore((state) => state.removePrompt);
 
   const initial = (() => {
     if (session.kind === "new") {
@@ -58,21 +56,21 @@ function PromptLibraryEditor(props: {
   const isEditing = session.kind === "edit";
   const canSave = title.trim().length > 0 && text.trim().length > 0;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!canSave) return;
     const result =
       session.kind === "new"
-        ? addPrompt({ title, text })
-        : updatePrompt(session.promptId, { title, text });
+        ? await addPrompt({ title, text })
+        : await updatePrompt(session.promptId, { title, text });
     if (!result.entry) return;
     if (!result.durable) notifyNotDurable();
     close();
   }
 
-  function handleDelete(): void {
+  async function handleDelete(): Promise<void> {
     if (session.kind !== "edit") return;
-    const result = removePrompt(session.promptId);
+    const result = await removePrompt(session.promptId);
     if (result.entry && !result.durable) notifyNotDurable();
     close();
   }
@@ -93,13 +91,13 @@ function PromptLibraryEditor(props: {
               <Button variant="outline" onClick={() => setConfirmDelete(false)}>
                 Cancel
               </Button>
-              <Button variant="destructive" onClick={handleDelete}>
+              <Button variant="destructive" onClick={() => void handleDelete()}>
                 Delete
               </Button>
             </DialogFooter>
           </div>
         ) : (
-          <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
             <Label className="flex flex-col items-stretch gap-1.5">
               Name
               <Input
@@ -144,7 +142,9 @@ export function PromptLibraryEditorDialog() {
 
   return (
     <Dialog open={session !== null} onOpenChange={(open) => { if (!open) close(); }}>
-      {session ? <PromptLibraryEditor key={session.id} session={session} close={close} /> : null}
+      {session && session.kind !== "settings" ? (
+        <PromptLibraryEditor key={session.id} session={session} close={close} />
+      ) : null}
     </Dialog>
   );
 }
