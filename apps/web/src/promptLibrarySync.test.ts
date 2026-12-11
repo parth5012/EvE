@@ -118,6 +118,48 @@ describe("promptLibrarySync", () => {
     expect(deleteInit.method).toBe("DELETE");
   });
 
+  it("falls back to the shared API when the same-origin proxy answers HTML", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "text/html" }),
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ items: [remote], next_cursor: null, count: 1 }),
+      });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const entries = await fetchRemotePrompts({ apiBase: "", token: "scoped-token" });
+    expect(entries).toHaveLength(1);
+    expect((mockFetch.mock.calls[0] as [string])[0]).toBe("/prompts/api/prompts?limit=100");
+    expect((mockFetch.mock.calls[1] as [string])[0]).toBe(
+      "https://cron-system.vercel.app/prompts/api/prompts?limit=100",
+    );
+  });
+
+  it("explains an HTML response instead of a JSON parse error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        },
+      })),
+    );
+    await expect(fetchRemotePrompts(config)).rejects.toThrow("returned HTML instead of JSON");
+  });
+
   it("throws on a failed response", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })));
     await expect(fetchRemotePrompts(config)).rejects.toThrow("401");

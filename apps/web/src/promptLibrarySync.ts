@@ -93,11 +93,30 @@ export function remoteToLocal(remote: {
   };
 }
 
+/**
+ * The same-origin proxy exists only in the Vite dev server. A production build
+ * (the desktop custom frontend) answers /prompts/api with the app's HTML, so an
+ * empty base retries against the shared API directly. CORS there is wildcard.
+ */
+async function request(config: SyncConfig, path: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(`${config.apiBase}${path}`, init);
+  if (config.apiBase !== "") return response;
+  const contentType = response.headers?.get("content-type") ?? "";
+  if (!contentType.includes("text/html")) return response;
+  return fetch(`${LEGACY_DIRECT_API_BASE}${path}`, init);
+}
+
 async function parseResponse(response: Response): Promise<unknown> {
   if (!response.ok) {
     throw new Error(`Prompt library request failed (${response.status})`);
   }
-  return response.json();
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(
+      "Prompt library request returned HTML instead of JSON. Set the API base URL to https://cron-system.vercel.app in settings.",
+    );
+  }
 }
 
 function writeHeaders(config: SyncConfig): Record<string, string> {
@@ -108,10 +127,9 @@ function writeHeaders(config: SyncConfig): Record<string, string> {
 }
 
 export async function fetchRemotePrompts(config: SyncConfig): Promise<LibraryPrompt[]> {
-  const response = await fetch(
-    `${config.apiBase}/prompts/api/prompts?limit=100`,
-    { cache: "no-store" },
-  );
+  const response = await request(config, "/prompts/api/prompts?limit=100", {
+    cache: "no-store",
+  });
   const decoded = Schema.decodeUnknownSync(RemoteListSchema)(await parseResponse(response));
   return decoded.items.map(remoteToLocal);
 }
@@ -130,7 +148,7 @@ export async function createRemotePrompt(
   input: { title: string; text: string },
 ): Promise<LibraryPrompt> {
   const slug = slugFromTitle(input.title);
-  const response = await fetch(`${config.apiBase}/prompts/api/prompts`, {
+  const response = await request(config, "/prompts/api/prompts", {
     method: "POST",
     headers: writeHeaders(config),
     body: JSON.stringify({
@@ -148,8 +166,9 @@ export async function updateRemotePrompt(
   config: SyncConfig,
   entry: LibraryPrompt,
 ): Promise<LibraryPrompt> {
-  const response = await fetch(
-    `${config.apiBase}/prompts/api/prompts/${encodeURIComponent(entry.id)}`,
+  const response = await request(
+    config,
+    `/prompts/api/prompts/${encodeURIComponent(entry.id)}`,
     {
       method: "PATCH",
       headers: writeHeaders(config),
@@ -165,8 +184,9 @@ export async function deleteRemotePrompt(
   config: SyncConfig,
   entry: LibraryPrompt,
 ): Promise<void> {
-  const response = await fetch(
-    `${config.apiBase}/prompts/api/prompts/${encodeURIComponent(entry.id)}`,
+  const response = await request(
+    config,
+    `/prompts/api/prompts/${encodeURIComponent(entry.id)}`,
     { method: "DELETE", headers: writeHeaders(config) },
   );
   await parseResponse(response);
