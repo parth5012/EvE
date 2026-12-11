@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Rebuilds the custom T3 Code frontend whenever a newer T3 nightly tag appears,
+# then publishes it for the laptop's updater to pull.
+#
+# It never touches the working checkout: builds happen in a dedicated worktree
+# rebased onto the newest tag. A conflicted rebase is aborted and keeps the
+# previously published build in place.
+set -euo pipefail
+
+REPO="/home/parth/projects/t3code-prompt-library"
+RELEASE_DIR="/home/parth/projects/t3code-prompt-release"
+SERVE_DIR="/home/parth/projects/t3code-frontend-release"
+SOURCE_BRANCH="feat/prompt-library"
+RELEASE_BRANCH="release/custom-frontend"
+PORT="${T3_FRONTEND_PORT:-8100}"
+STATE="$SERVE_DIR/version.json"
+FORCE="${1:-}"
+
+log() { printf '%s %s\n' "$(date -Iseconds)" "$*"; }
+
+export GIT_TERMINAL_PROMPT=0
+cd "$REPO"
+# A slow or offline remote must not hang the run; local tags are enough then.
+# Fetch tags only: the default refspec also pulls every branch and is much slower.
+timeout 300 git fetch origin 'refs/tags/*:refs/tags/*' --quiet ||
+  log "fetch failed or timed out; using local tags"
+TAG="$(git tag --list 'v0.1.16-nightly.*' --sort=-v:refname | head -1)"
+if [ -z "$TAG" ]; then
+  log "no T3 nightly tag found"
+  exit 0
+fi
+
+if [ "$FORCE" != "--force" ] && [ -f "$STATE" ] && grep -q "\"tag\": *\"$TAG\"" "$STATE"; then
+  log "$TAG already published"
+  exit 0
+fi
+
+if [ ! -e "$RELEASE_DIR" ]; then
+  log "creating release worktree at $RELEASE_DIR"
+  git worktree add --quiet "$RELEASE_DIR" -B "$RELEASE_BRANCH" "$SOURCE_BRANCH"
+fi
+
+cd "$RELEASE_DIR"
+git checkout -B "$RELEASE_BRANCH" "$SOURCE_BRANCH" --quiet
+if ! timeout 300 git rebase "$TAG" >/dev/null 2>&1; then
+  log "rebase onto $TAG conflicted; keeping the previous build"
+  git rebase --abort || true
+  exit 1
+fi
+
+log "building $TAG"
+timeout 1800 pnpm install --frozen-lockfile
+cd apps/web
+timeout 900 ../../node_modules/.bin/vp build
+find dist -name '*.map' -delete
+
+mkdir -p "$SERVE_DIR"
+rm -rf "$SERVE_DIR/dist"
+cp -r dist "$SERVE_DIR/dist"
+(cd "$SERVE_DIR" && rm -f dist.zip && python3 -c "import shutil; shutil.make_archive('dist','zip','.','dist')")
+SHA="$(sha256sum "$SERVE_DIR/dist.zip" | cut -d' ' -f1)"
+printf '{"tag":"%s","builtAt":"%s","zip":"dist.zip","sha256":"%s"}\n' \
+  "$TAG" "$(date -Iseconds)" "$SHA" > "$STATE"
+
+if ! curl -sf "http://127.0.0.1:$PORT/version.json" >/dev/null 2>&1; then
+  log "starting release server on port $PORT"
+  nohup python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$SERVE_DIR" \
+    >/tmp/t3-frontend-release-serve.log 2>&1 &
+fi
+
+log "published $TAG ($SHA)"
