@@ -17,12 +17,15 @@ import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubPro
 import { useNavigate } from "@tanstack/react-router";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import {
+  createContext,
+  Fragment,
   memo,
   useState,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
+  useContext,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -71,8 +74,22 @@ import {
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
-import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
+import { providerModelKey, recentModelRanks, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
 import { hasRuntimeModelCatalog } from "../../providerModels";
+import { useQuietThreadShells } from "../../state/entities";
+import { useNowMinute } from "../../hooks/useNowMinute";
+
+export interface ModelEffortLevels {
+  readonly label: string;
+  readonly choices: ReadonlyArray<{ readonly id: string; readonly label: string }>;
+  readonly value: string;
+}
+
+/** Reads and sets each listed model's reasoning level; absent where the picker has no effort. */
+export const ModelPickerEffortContext = createContext<{
+  readonly levelsFor: (instanceId: ProviderInstanceId, model: string) => ModelEffortLevels | null;
+  readonly set: (instanceId: ProviderInstanceId, model: string, level: string) => void;
+} | null>(null);
 
 type ModelPickerItem = {
   slug: string;
@@ -390,6 +407,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     onOpenProviderSetup,
   } = props;
   const [searchQuery, setSearchQuery] = useState("");
+  const modelEffort = useContext(ModelPickerEffortContext);
   const modelListRef = useRef<LegendListRef | null>(null);
   const pickerContentRef = useRef<HTMLDivElement>(null);
   const view = useOwnerWindow();
@@ -480,6 +498,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     instanceId: selectedInstanceId === "favorites" ? undefined : selectedInstanceId,
   });
   const favoritesSet = new Set(favorites.map((fav) => providerModelKey(fav.provider, fav.model)));
+  const threadShells = useQuietThreadShells();
+  const nowMinute = useNowMinute();
+  const recentRanks = recentModelRanks(
+    threadShells
+      .filter((thread) => thread.environmentId === props.environmentId)
+      .map((thread) => ({
+        modelSelection: {
+          instanceId: thread.modelSelection.instanceId,
+          model: thread.modelSelection.model,
+        },
+        latestUserMessageAt: thread.latestUserMessageAt,
+      })),
+    Date.parse(`${nowMinute}:00Z`),
+  );
+  const isInFavoritesTab = (model: { instanceId: ProviderInstanceId; slug: string }) => {
+    const key = providerModelKey(model.instanceId, model.slug);
+    return favoritesSet.has(key) || recentRanks.has(key);
+  };
   const [expandedLegacyInstances, setExpandedLegacyInstances] = useState(
     () =>
       new Set<ProviderInstanceId>(
@@ -559,6 +595,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       onInstanceModelChange(instanceId, resolvedModel);
     }
     return resolvedModel;
+  };
+
+  const pickModelEffort = (instanceId: ProviderInstanceId, slug: string, level: string) => {
+    modelEffort?.set(instanceId, slug, level);
+    if (modelPickerModelKey(instanceId, slug) !== activeModelKey) {
+      handleModelSelect(slug, instanceId);
+    }
   };
 
   const modelJumpShortcutContext = {
@@ -668,7 +711,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       if (!matchesLockedProvider(model)) continue;
       const isFavorite = favoritesSet.has(providerModelKey(model.instanceId, model.slug));
       const rowUnits = model.subProvider ? SUB_PROVIDER_ROW_UNITS : ROW_UNITS;
-      if (isFavorite) addRow("favorites", rowUnits);
+      if (isInFavoritesTab(model)) addRow("favorites", rowUnits);
       if (model.isLegacy && !isFavorite) {
         tabsWithLegacyRow.add(model.instanceId);
       } else {
@@ -735,12 +778,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     if (lockedProvider !== null) {
       result = result.filter((m) => matchesLockedProvider(m));
       if (selectedInstanceId === "favorites") {
-        result = result.filter((m) => favoritesSet.has(providerModelKey(m.instanceId, m.slug)));
+        result = result.filter(isInFavoritesTab);
       } else {
         result = result.filter((m) => m.instanceId === selectedInstanceId);
       }
     } else if (selectedInstanceId === "favorites") {
-      result = result.filter((m) => favoritesSet.has(providerModelKey(m.instanceId, m.slug)));
+      result = result.filter(isInFavoritesTab);
     } else {
       result = result.filter((m) => m.instanceId === selectedInstanceId);
     }
@@ -749,6 +792,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       favoriteModelKeys: favoritesSet,
       groupFavorites: selectedInstanceId !== "favorites",
       instanceOrder: selectedInstanceId === "favorites" ? instanceOrder : [],
+      ...(selectedInstanceId === "favorites" ? { recentRanks } : {}),
     });
   })();
 
@@ -899,6 +943,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       ),
     ))();
 
+  // Headings split the Favorites tab into most-used rows and remaining favorites.
+  const headingByKey = new Map<string, string>();
+  if (selectedInstanceId === "favorites" && !isSearching && recentRanks.size > 0) {
+    const isRecent = (model: ModelPickerItem) =>
+      recentRanks.has(providerModelKey(model.instanceId, model.slug));
+    const firstRecent = visibleModels.find(isRecent);
+    const firstFavorite = visibleModels.find((model) => !isRecent(model));
+    if (firstRecent) {
+      headingByKey.set(modelPickerModelKey(firstRecent.instanceId, firstRecent.slug), gt`Recent`);
+    }
+    if (firstFavorite) {
+      headingByKey.set(
+        modelPickerModelKey(firstFavorite.instanceId, firstFavorite.slug),
+        gt`Favorites`,
+      );
+    }
+  }
+
   const modelJumpLabelByKey = modelJumpLabelsByKey(
     modelJumpModelKeys,
     keybindings,
@@ -918,9 +980,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       ),
   );
   const modelListExtraData = {
+    modelEffort,
     badgedInstanceIds,
     badgeTextByInstanceId,
     favoritesSet,
+    headingByKey,
     modelJumpLabelByKey,
     activeModelKey,
     selectedModelKeySet,
@@ -1252,41 +1316,54 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 }
                 const disabledReason =
                   getModelDisabledReason?.(model.instanceId, model.slug) ?? null;
+                const heading = headingByKey.get(modelKey);
                 return (
-                  <ModelListRow
-                    key={modelKey}
-                    index={index}
-                    slug={model.slug}
-                    name={model.name}
-                    subProvider={model.subProvider}
-                    showSubProvider={
-                      model.subProvider === undefined ||
-                      !subProviderSectionByKey.has(
-                        modelPickerSubProviderSectionKey(model.instanceId, model.subProvider),
-                      )
-                    }
-                    instanceId={model.instanceId}
-                    driverKind={model.driverKind}
-                    providerDisplayName={model.instanceDisplayName}
-                    providerAccentColor={model.instanceAccentColor}
-                    acpRegistryAgentId={model.acpRegistryAgentId}
-                    acpRegistryIconUrl={model.acpRegistryIconUrl}
-                    isFavorite={favoritesSet.has(providerModelKey(model.instanceId, model.slug))}
-                    isSelected={
-                      selectedModelKeys !== undefined
-                        ? selectedModelKeySet.has(modelKey)
-                        : modelKey === activeModelKey
-                    }
-                    favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
-                    showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
-                    providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
-                    showNewBadge={model.badge === "new"}
-                    unavailable={model.isUnavailable === true}
-                    notice={model.notice}
-                    jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
-                    disabledReason={disabledReason}
-                    onToggleFavorite={toggleFavorite}
-                  />
+                  <Fragment key={modelKey}>
+                    {heading ? (
+                      <div className="px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+                        {heading}
+                      </div>
+                    ) : null}
+                    <ModelListRow
+                      index={index}
+                      slug={model.slug}
+                      name={model.name}
+                      subProvider={model.subProvider}
+                      showSubProvider={
+                        model.subProvider === undefined ||
+                        !subProviderSectionByKey.has(
+                          modelPickerSubProviderSectionKey(model.instanceId, model.subProvider),
+                        )
+                      }
+                      instanceId={model.instanceId}
+                      driverKind={model.driverKind}
+                      providerDisplayName={model.instanceDisplayName}
+                      providerAccentColor={model.instanceAccentColor}
+                      acpRegistryAgentId={model.acpRegistryAgentId}
+                      acpRegistryIconUrl={model.acpRegistryIconUrl}
+                      isFavorite={favoritesSet.has(providerModelKey(model.instanceId, model.slug))}
+                      isSelected={
+                        selectedModelKeys !== undefined
+                          ? selectedModelKeySet.has(modelKey)
+                          : modelKey === activeModelKey
+                      }
+                      favoriteStarOnHover={selectedInstanceId === "favorites" && !isSearching}
+                      showInstanceBadge={badgedInstanceIds.has(model.instanceId)}
+                      providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
+                      showNewBadge={model.badge === "new"}
+                      unavailable={model.isUnavailable === true}
+                      notice={model.notice}
+                      jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
+                      disabledReason={disabledReason}
+                      onToggleFavorite={toggleFavorite}
+                      effortLevels={
+                        disabledReason
+                          ? null
+                          : (modelEffort?.levelsFor(model.instanceId, model.slug) ?? null)
+                      }
+                      onPickEffort={pickModelEffort}
+                    />
+                  </Fragment>
                 );
               }}
             />

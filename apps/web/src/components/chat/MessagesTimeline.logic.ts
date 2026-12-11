@@ -1972,6 +1972,7 @@ function timelineRowEntries(
     | "latestRun"
     | "runningRunId"
     | "pendingApprovalRequestIds"
+    | "preserveFailures"
   >,
 ) {
   const visibility = input.toolCallVisibility ?? "showAll";
@@ -2007,6 +2008,7 @@ function timelineRowEntries(
       (entry) =>
         entry.kind !== "work" ||
         !workEntryHiddenByToolCallVisibility(entry.entry, visibility) ||
+        (input.preserveFailures === true && workEntryDisplayIndicatesToolFailure(entry.entry)) ||
         // Keep deferred-turn anchors so their fold stays reachable even when tool calls are hidden.
         entry.entry.projectedItem?.item.deferredWork?.deferredTurn === true,
     );
@@ -2082,6 +2084,8 @@ export function deriveMessagesTimelineRows(
     toolCallVisibility?: ToolCallVisibility;
     /** Labs: a brief background update folds once a newer reply replaces it. */
     foldBackgroundUpdates?: boolean;
+    /** Keep failed work visible when a quiet-reading mode hides successful work. */
+    preserveFailures?: boolean;
     revealedMessageId?: MessageId | null;
   },
   resolve: MessageResolver = mSource,

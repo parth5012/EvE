@@ -54,6 +54,14 @@ describe("promptLibrarySync", () => {
     expect(readSyncConfig()).toBeNull();
   });
 
+  it("migrates the legacy direct Vercel base to the same-origin proxy", () => {
+    localStorage.setItem(
+      PROMPT_LIBRARY_SYNC_KEY,
+      JSON.stringify({ apiBase: "https://cron-system.vercel.app", token: "scoped-token" }),
+    );
+    expect(readSyncConfig()).toEqual({ apiBase: "", token: "scoped-token" });
+  });
+
   it("maps a remote prompt to a local entry", () => {
     expect(remoteToLocal(remote)).toEqual({
       id: "review",
