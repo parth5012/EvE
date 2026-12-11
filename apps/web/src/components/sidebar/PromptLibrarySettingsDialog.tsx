@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { syncNow } from "../../promptLibraryActions";
+import { syncNowDetailed } from "../../promptLibraryActions";
 import {
   clearSyncConfig,
   defaultApiBase,
@@ -30,11 +30,22 @@ function SettingsBody({ close }: { readonly close: () => void }) {
   async function save(): Promise<void> {
     setBusy(true);
     setStatus(null);
-    writeSyncConfig(apiBase, token);
-    const ok = await syncNow();
-    setBusy(false);
-    setStatus(ok ? "Connected and synced." : "Saved, but sync failed — check the URL and token.");
-    if (ok) close();
+    try {
+      writeSyncConfig(apiBase, token);
+      const error = await syncNowDetailed();
+      if (error) {
+        setStatus(`Sync failed: ${error}`);
+      } else {
+        setStatus("Connected and synced.");
+        close();
+      }
+    } catch (caught) {
+      setStatus(
+        `Sync failed: ${caught instanceof Error ? caught.message : "unexpected error"}`,
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   function disconnect(): void {
@@ -55,8 +66,12 @@ function SettingsBody({ close }: { readonly close: () => void }) {
       <DialogPanel>
         <div className="flex flex-col gap-4">
           <Label className="flex flex-col items-stretch gap-1.5">
-            API base URL
-            <Input value={apiBase} onChange={(event) => setApiBase(event.target.value)} />
+            API base URL (leave empty for built-in proxy)
+            <Input
+              value={apiBase}
+              onChange={(event) => setApiBase(event.target.value)}
+              placeholder="Empty = same-origin proxy"
+            />
           </Label>
           <Label className="flex flex-col items-stretch gap-1.5">
             Client token

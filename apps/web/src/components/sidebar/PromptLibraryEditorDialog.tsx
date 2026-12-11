@@ -141,7 +141,10 @@ export function PromptLibraryEditorDialog() {
   const close = usePromptLibraryUiStore((state) => state.close);
 
   return (
-    <Dialog open={session !== null} onOpenChange={(open) => { if (!open) close(); }}>
+    <Dialog
+      open={session?.kind === "new" || session?.kind === "edit"}
+      onOpenChange={(open) => { if (!open) close(); }}
+    >
       {session && session.kind !== "settings" ? (
         <PromptLibraryEditor key={session.id} session={session} close={close} />
       ) : null}

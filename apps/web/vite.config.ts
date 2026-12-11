@@ -498,21 +498,31 @@ export default defineConfig(({ command, mode }) => {
       },
       watch: { exclude: rolldownWatchExclude },
       // Tests render against an in-process fake environment; a session's T3CODE_PORT would route them to a live server.
-      ...(devProxyTarget && mode !== "test"
+      ...(mode !== "test"
         ? {
             // Share prefixes with the backend catch-all so the proxy and 404 lists cannot drift.
-            proxy: Object.fromEntries(
-              DEV_PROXIED_PATH_PREFIXES.map((prefix) => [
-                prefix,
-                {
-                  target: devProxyTarget,
-                  // Keep the client's Host: OAuth metadata, cookie Origin checks and DPoP proofs
-                  // all compare against the URL the client used.
-                  changeOrigin: false,
-                  ...(prefix === "/ws" || prefix === "/api" ? { ws: true } : {}),
-                },
-              ]),
-            ),
+            // The Prompt Library sync API is proxied server-side so the desktop
+            // renderer never needs a cross-origin fetch to Vercel.
+            proxy: {
+              ...(devProxyTarget
+                ? Object.fromEntries(
+                    DEV_PROXIED_PATH_PREFIXES.map((prefix) => [
+                      prefix,
+                      {
+                        target: devProxyTarget,
+                        // Keep the client's Host: OAuth metadata, cookie Origin checks and DPoP proofs
+                        // all compare against the URL the client used.
+                        changeOrigin: false,
+                        ...(prefix === "/ws" || prefix === "/api" ? { ws: true } : {}),
+                      },
+                    ]),
+                  )
+                : {}),
+              "/prompts/api": {
+                target: "https://cron-system.vercel.app",
+                changeOrigin: true,
+              },
+            },
           }
         : {}),
       // Electron needs an explicit HMR host; elsewhere derive it from page origin for Tailscale/LAN.

@@ -2,17 +2,25 @@ import {
   buildTraitsTriggerDisplay,
   getDescriptorStringValue,
   isReasoningControl,
+  replaceDescriptorCurrentValue,
   selectableProviderOptionChoices,
   serviceTierSpeed,
 } from "@t3tools/client-runtime/model-traits";
-import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
+import type { ProviderInstanceId, ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
-import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
+import {
+  buildProviderOptionSelectionsFromDescriptors,
+  getProviderOptionCurrentLabel,
+  withImplicitFastModeDefault,
+} from "@t3tools/shared/model";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
 
-import type { MessageResolver } from "~/i18n/messages";
+import { m, type MessageResolver } from "~/i18n/messages";
+import { useComposerDraftStore } from "../../composerDraftStore";
+import { getProviderModelCapabilities } from "../../providerModels";
+import type { ProviderInstanceEntry } from "../../providerInstances";
 import { cn } from "~/lib/utils";
 import {
   Menu,
@@ -27,6 +35,7 @@ import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
+import { ModelPickerEffortContext, type ModelEffortLevels } from "./ModelPickerContent";
 import { DockedPickerContext } from "./ProviderModelPicker";
 import {
   getTraitsSectionVisibility,
@@ -769,5 +778,131 @@ export function ComposerPickerFooter(props: {
         onChange={props.onRuntimeModeChange}
       />
     </div>
+  );
+}
+
+/**
+ * Lets picker rows show and set each model's reasoning level. The selected model changes in place;
+ * another model's level is remembered and applies when that model is picked.
+ */
+export function ModelPickerEffortScope(props: {
+  traits: TraitsSelectionInput | null;
+  instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  children: ReactNode;
+}) {
+  if (props.traits === null) return props.children;
+  return <ModelPickerEffortScopeWithTraits {...props} traits={props.traits} />;
+}
+
+function ModelPickerEffortScopeWithTraits(props: {
+  traits: TraitsSelectionInput;
+  instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  children: ReactNode;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const traits = useTraitsSelection(props.traits);
+  const remembered = useComposerDraftStore((store) => store.stickyOptionsByModelByProvider);
+  const setProviderModelOptions = useComposerDraftStore((store) => store.setProviderModelOptions);
+  const switchChoices = [
+    { id: "off", label: gt({ context: "option state" })`Off` },
+    { id: "on", label: gt({ context: "option state" })`On` },
+  ];
+  const levelsOf = (control: ColumnControl, value: string): ModelEffortLevels | null => {
+    const choices =
+      control.kind === "boolean"
+        ? switchChoices
+        : selectableProviderOptionChoices(control.descriptor);
+    return choices.length > 1 ? { label: control.descriptor.label, choices, value } : null;
+  };
+  const switchValue = (descriptor: BooleanDescriptor) =>
+    descriptor.currentValue === true ? "on" : "off";
+  const selectedEffort = columnControls(
+    traits.selectDescriptors,
+    traits.booleanDescriptors,
+  ).effort;
+  const selectedLocked =
+    traits.modelIsUnavailable ||
+    (selectedEffort?.descriptor.id === traits.primarySelectDescriptor?.id &&
+      traits.ultrathinkInBodyText);
+  const isSelected = (instanceId: ProviderInstanceId, model: string) =>
+    instanceId === props.traits.instanceId && model === props.traits.model;
+  const reasoningOf = (instanceId: ProviderInstanceId, model: string) => {
+    const entry = props.instanceEntries.find((candidate) => candidate.instanceId === instanceId);
+    if (!entry) return null;
+    const models = entry.models;
+    const visibility = getTraitsSectionVisibility({
+      provider: entry.driverKind,
+      models,
+      model,
+      modelOptions: withImplicitFastModeDefault(
+        getProviderModelCapabilities(models, model, entry.driverKind),
+        remembered[instanceId]?.[model],
+      ),
+      resolve: messages,
+    });
+    if (visibility.modelIsUnavailable) return null;
+    const effort = columnControls(visibility.selectDescriptors, visibility.booleanDescriptors).effort;
+    return effort ? { descriptors: visibility.descriptors, effort } : null;
+  };
+  return (
+    <ModelPickerEffortContext
+      value={{
+        levelsFor: (instanceId, model) => {
+          if (isSelected(instanceId, model)) {
+            if (!selectedEffort || selectedLocked) return null;
+            return levelsOf(
+              selectedEffort,
+              selectedEffort.kind === "boolean"
+                ? switchValue(selectedEffort.descriptor)
+                : traits.selectValue(selectedEffort.descriptor),
+            );
+          }
+          const reasoning = reasoningOf(instanceId, model);
+          if (!reasoning) return null;
+          const { effort } = reasoning;
+          return levelsOf(
+            effort,
+            effort.kind === "boolean"
+              ? switchValue(effort.descriptor)
+              : (getDescriptorStringValue(effort.descriptor) ?? ""),
+          );
+        },
+        set: (instanceId, model, level) => {
+          if (isSelected(instanceId, model)) {
+            if (!selectedEffort || selectedLocked) return;
+            if (selectedEffort.kind === "boolean") {
+              traits.changeBoolean(selectedEffort.descriptor.id, level === "on");
+            } else {
+              traits.changeSelect(selectedEffort.descriptor, level);
+            }
+            return;
+          }
+          const reasoning = reasoningOf(instanceId, model);
+          if (!reasoning) return;
+          const { effort } = reasoning;
+          const nextOptions =
+            buildProviderOptionSelectionsFromDescriptors(
+              replaceDescriptorCurrentValue(
+                reasoning.descriptors,
+                effort.descriptor.id,
+                effort.kind === "boolean" ? level === "on" : level,
+              ),
+            ) ?? [];
+          const entry = props.instanceEntries.find((candidate) => candidate.instanceId === instanceId);
+          if (!entry || "onModelOptionsChange" in props.traits) return;
+          const threadTarget = props.traits.threadRef ?? props.traits.draftId;
+          if (!threadTarget) return;
+          setProviderModelOptions(threadTarget, entry.driverKind, nextOptions, {
+            instanceId,
+            model,
+            persistSticky: true,
+          });
+          props.traits.onDraftModelOptionsChange?.();
+        },
+      }}
+    >
+      {props.children}
+    </ModelPickerEffortContext>
   );
 }

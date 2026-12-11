@@ -8,10 +8,13 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import {
   AuthFilesystemWriteScope,
   type EnvironmentId,
+  type OrchestrationV2RunStatus,
   type ScopedThreadRef,
+  type ThreadId,
 } from "@t3tools/contracts";
 import {
   buildCollapsedProposedPlanPreviewMarkdown,
@@ -39,8 +42,102 @@ import {
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { projectEnvironment } from "~/state/projects";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import { useStartPlanReview } from "~/hooks/useStartPlanReview";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
+import {
+  useAssistantMessageText,
+  useQuietThreadVisibleTurnItems,
+  useThreadShell,
+} from "~/state/entities";
+
+type PlanReviewState = "running" | "completed" | "error" | "stopped";
+
+function planReviewState(
+  reviewStarting: boolean,
+  runStatus: OrchestrationV2RunStatus | null,
+): PlanReviewState {
+  if (reviewStarting) return "running";
+  if (runStatus === "completed") return "completed";
+  if (runStatus === "failed") return "error";
+  if (runStatus === "interrupted" || runStatus === "cancelled" || runStatus === "rolled_back") {
+    return "stopped";
+  }
+  return "running";
+}
+
+function planReviewButtonLabel(state: PlanReviewState | null, pending: boolean): string {
+  if (pending) return "Reviewing plan…";
+  if (state === "completed" || state === "error" || state === "stopped") return "Review again";
+  return "Review plan";
+}
+
+function PlanReviewOutput(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly cwd: string | undefined;
+  readonly pending: boolean;
+  readonly canRevise: boolean;
+  readonly revisePending: boolean;
+  readonly onRevisePlan: (reviewFeedback: string) => void;
+  readonly onOpenReview: (() => void) | undefined;
+}) {
+  const visibleTurnItems = useQuietThreadVisibleTurnItems(props.threadRef);
+  const assistantMessages = visibleTurnItems.flatMap((projected) =>
+    projected.item.type === "assistant_message" ? [projected.item] : [],
+  );
+  const latestAssistantMessage =
+    assistantMessages.findLast((message) => message.phase === "final_answer") ??
+    assistantMessages.findLast((message) => message.phase !== "commentary") ??
+    assistantMessages.at(-1);
+  const liveText = useAssistantMessageText(props.threadRef, latestAssistantMessage?.id);
+  const output = (liveText ?? "").trim();
+
+  return (
+    <div className="mt-4 rounded-xl border border-border/70 bg-muted/30 p-3">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium text-foreground">Review output</span>
+        {props.onOpenReview ? (
+          <Button
+            className="ml-auto"
+            size="micro"
+            variant="ghost"
+            data-scroll-anchor-ignore
+            onClick={props.onOpenReview}
+          >
+            Open review
+          </Button>
+        ) : null}
+      </div>
+      {output ? (
+        <div className="mt-2 max-h-96 overflow-auto">
+          <ChatMarkdown
+            text={output}
+            cwd={props.cwd}
+            threadRef={props.threadRef}
+            environmentId={props.threadRef.environmentId}
+            isStreaming={props.pending}
+          />
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {props.pending ? "Reviewer is working…" : "No review output yet."}
+        </p>
+      )}
+      {output && props.canRevise ? (
+        <div className="mt-3 flex justify-end">
+          <Button
+            size="sm"
+            data-scroll-anchor-ignore
+            disabled={props.revisePending}
+            onClick={() => props.onRevisePlan(output)}
+          >
+            {props.revisePending ? "Revising plan…" : "Revise plan"}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export const ProposedPlanCard = memo(function ProposedPlanCard({
   planMarkdown,
@@ -50,6 +147,7 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   workspaceRoot,
   findActive = false,
   citationSource,
+  onOpenReview,
 }: {
   planMarkdown: string;
   environmentId: EnvironmentId;
@@ -58,6 +156,7 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   workspaceRoot: string | undefined;
   findActive?: boolean;
   citationSource?: Omit<ComponentProps<typeof AssistantCitationSource>, "children">;
+  onOpenReview?: ((reviewThreadId: ThreadId) => void) | undefined;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -78,6 +177,10 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [lastSavePath, setLastSavePath] = useState("");
   const [isSavingToWorkspace, setIsSavingToWorkspace] = useState(false);
+  const [reviewThreadId, setReviewThreadId] = useState<ThreadId | null>(null);
+  const [reviewedPlanMarkdown, setReviewedPlanMarkdown] = useState<string | null>(null);
+  const [reviewStarting, setReviewStarting] = useState(false);
+  const [revisePending, setRevisePending] = useState(false);
   const writeProjectFile = useAtomCommand(projectEnvironment.writeFile, {
     reportFailure: false,
   });
@@ -112,6 +215,71 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
   const revealRef = findRevealRef(() => setExpanded(true));
   const downloadFilename = buildProposedPlanMarkdownFilename(planMarkdown);
   const saveContents = normalizePlanMarkdownForExport(planMarkdown);
+
+  const sourceThread = useThreadShell(threadRef ?? null);
+  const sourceBusy = threadRuntimeIsActive(sourceThread?.runtime ?? null);
+  const reviewThreadRef: ScopedThreadRef | null =
+    reviewThreadId !== null
+      ? { environmentId, threadId: reviewThreadId }
+      : null;
+  const reviewThreadShell = useThreadShell(reviewThreadRef);
+  const reviewRunStatus = reviewThreadShell?.latestRun?.status ?? null;
+  let reviewState: PlanReviewState | null = null;
+  if (reviewThreadId !== null) reviewState = planReviewState(reviewStarting, reviewRunStatus);
+  const reviewPending = reviewState === "running";
+  const repositoryRoot = sourceThread?.worktreePath ?? workspaceRoot ?? cwd ?? "project checkout";
+  const workingDirectory = cwd ?? repositoryRoot;
+  const { startReview, revisePlan } = useStartPlanReview();
+
+  async function handleReviewPlan(): Promise<void> {
+    if (sourceThread === null || reviewPending) return;
+    const planSnapshot = planMarkdown;
+    let nextReviewThreadId: ThreadId | null = null;
+    setReviewStarting(true);
+    const repositoryContext = [
+      `Repository root: ${repositoryRoot}`,
+      `Working directory: ${workingDirectory}`,
+      `Workspace root: ${workspaceRoot ?? repositoryRoot}`,
+      `Branch: ${sourceThread.branch ?? "current checkout"}`,
+      `Worktree: ${sourceThread.worktreePath ?? repositoryRoot}`,
+    ].join("\n");
+    try {
+      nextReviewThreadId = await startReview({
+        environmentId,
+        sourceThread,
+        planMarkdown: planSnapshot,
+        repositoryContext,
+      });
+    } finally {
+      setReviewStarting(false);
+    }
+    if (nextReviewThreadId !== null) {
+      setReviewThreadId(nextReviewThreadId);
+      setReviewedPlanMarkdown(planSnapshot);
+    }
+  }
+
+  async function handleRevisePlan(reviewFeedback: string): Promise<void> {
+    if (
+      sourceThread === null ||
+      revisePending ||
+      sourceBusy ||
+      reviewFeedback.trim().length === 0
+    ) {
+      return;
+    }
+    setRevisePending(true);
+    try {
+      await revisePlan({
+        environmentId,
+        sourceThread,
+        planMarkdown: reviewedPlanMarkdown ?? planMarkdown,
+        reviewFeedback,
+      });
+    } finally {
+      setRevisePending(false);
+    }
+  }
 
   const handleDownload = () => {
     downloadPlanAsTextFile(downloadFilename, saveContents);
@@ -261,8 +429,19 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-card/95 via-card/80 to-transparent" />
           ) : null}
         </div>
-        {canCollapse ? (
-          <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            data-scroll-anchor-ignore
+            disabled={sourceThread === null || reviewPending}
+            onClick={() => {
+              void handleReviewPlan();
+            }}
+          >
+            {planReviewButtonLabel(reviewState, reviewPending)}
+          </Button>
+          {canCollapse ? (
             <Button
               size="sm"
               variant="outline"
@@ -271,9 +450,31 @@ export const ProposedPlanCard = memo(function ProposedPlanCard({
             >
               {expanded ? gt`Collapse plan` : gt`Expand plan`}
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
+
+      {reviewThreadRef ? (
+        <PlanReviewOutput
+          threadRef={reviewThreadRef}
+          cwd={cwd}
+          pending={reviewPending}
+          canRevise={
+            reviewState === "completed" && !sourceBusy && sourceThread !== null && !revisePending
+          }
+          revisePending={revisePending}
+          onRevisePlan={(feedback) => {
+            void handleRevisePlan(feedback);
+          }}
+          onOpenReview={
+            onOpenReview && reviewThreadId !== null
+              ? () => {
+                  if (reviewThreadId !== null) onOpenReview(reviewThreadId);
+                }
+              : undefined
+          }
+        />
+      ) : null}
 
       <Dialog
         open={isSaveDialogOpen}

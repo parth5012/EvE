@@ -3,7 +3,11 @@ import * as Schema from "effect/Schema";
 import type { LibraryPrompt } from "./promptLibraryStore";
 
 export const PROMPT_LIBRARY_SYNC_KEY = "t3code:prompt-library-sync:v1";
-const DEFAULT_API_BASE = "https://cron-system.vercel.app";
+// Empty means "same origin": the dev server proxies /prompts/api to the shared
+// Vercel API. Direct cross-origin fetches from the Electron renderer can fail
+// with "Failed to fetch", so the proxy is the default route.
+const DEFAULT_API_BASE = "";
+const LEGACY_DIRECT_API_BASE = "https://cron-system.vercel.app";
 
 const SyncConfigSchema = Schema.Struct({
   apiBase: Schema.String,
@@ -40,16 +44,18 @@ export function readSyncConfig(): SyncConfig | null {
   if (typeof candidate.apiBase !== "string" || typeof candidate.token !== "string") {
     return null;
   }
-  if (!candidate.apiBase.trim() || !candidate.token.trim()) return null;
+  if (!candidate.token.trim()) return null;
+  const trimmedBase = candidate.apiBase.trim().replace(/\/$/, "");
   return {
-    apiBase: candidate.apiBase.trim().replace(/\/$/, ""),
+    // Migrate the old direct-Vercel default to the same-origin proxy route.
+    apiBase: trimmedBase === LEGACY_DIRECT_API_BASE ? "" : trimmedBase,
     token: candidate.token.trim(),
   };
 }
 
 export function writeSyncConfig(apiBase: string, token: string): void {
   const config: SyncConfig = {
-    apiBase: apiBase.trim().replace(/\/$/, "") || DEFAULT_API_BASE,
+    apiBase: apiBase.trim().replace(/\/$/, ""),
     token: token.trim(),
   };
   try {
