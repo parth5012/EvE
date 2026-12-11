@@ -82,7 +82,17 @@ import {
   ChevronRightIcon,
 } from "lucide-react";
 import { Skeleton } from "../ui/skeleton";
+import { Button } from "../ui/button";
 import { ExpandedImagePreview } from "./ExpandedImagePreview";
+import { DIO_NEXT_UNREAD_EVENT } from "./DioModeShelf";
+// [t3code-bubble-screenshot:start]
+import {
+  ScreenshotSelectableRow,
+  ThreadScreenshotExportLayer,
+  useScreenshotTimelineSelection,
+} from "./ThreadScreenshotExport";
+// [t3code-bubble-screenshot:end]
+import { EMPTY_READ_IDS, useDioModeStore } from "./dioModeStore";
 import {
   CHAT_TIMELINE_ANCHOR_OFFSET,
   readTimelinePosition,
@@ -628,11 +638,26 @@ const ConversationTimeline = memo(function ConversationTimeline({
   }
 
   const preferredToolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
+  const dioEnabled = useDioModeStore((state) => state.enabled);
+  const dioHideWork = useDioModeStore((state) => state.hideWork);
+  const rememberMessageIds = useDioModeStore((state) => state.rememberMessageIds);
+  const assistantMessageIdsKey = timelineEntries
+    .flatMap((entry) =>
+      entry.kind === "message" && entry.message.role === "assistant" ? [entry.message.id] : [],
+    )
+    .join("\0");
+  useEffect(() => {
+    rememberMessageIds(routeThreadKey, assistantMessageIdsKey ? assistantMessageIdsKey.split("\0") : []);
+  }, [assistantMessageIdsKey, rememberMessageIds, routeThreadKey]);
   const screenReaderAnnouncements = useClientSettings(
     (settings) => settings.screenReaderAnnouncements,
   );
   const toolCallVisibility =
-    findActive && preferredToolCallVisibility === "zen" ? "hideAll" : preferredToolCallVisibility;
+    findActive && preferredToolCallVisibility === "zen"
+      ? "hideAll"
+      : dioEnabled && dioHideWork
+        ? "hideAll"
+        : preferredToolCallVisibility;
   const revealedMessageId = citationRequest?.citation.messageId ?? null;
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
   const findFoldRunIds = findActive
@@ -749,9 +774,27 @@ const ConversationTimeline = memo(function ConversationTimeline({
     availableRevertTurnCounts,
     worktreeSetup,
     toolCallVisibility,
+    preserveFailures: dioEnabled && dioHideWork,
     revealedMessageId,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
+
+  useEffect(() => {
+    function onNextUnread(event: Event): void {
+      if (!(event instanceof CustomEvent)) return;
+      const messageId: unknown = event.detail;
+      if (typeof messageId !== "string") return;
+      const index = rows.findIndex(
+        (row) =>
+          row.kind === "message" && row.message.role === "assistant" && row.message.id === messageId,
+      );
+      if (index < 0) return;
+      void listRef.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
+    }
+    window.addEventListener(DIO_NEXT_UNREAD_EVENT, onNextUnread);
+    return () => window.removeEventListener(DIO_NEXT_UNREAD_EVENT, onNextUnread);
+  }, [listRef, rows]);
+
   const readAloudSettings = useClientSettings((settings) => settings.readAloud);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
   useEffect(
@@ -1317,6 +1360,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
 
   // Built from props after the last hook so the compiler can memoize the row context; a map
   // made before a hook would rebuild it, and re-render every row, on each streamed update.
+  // [t3code-bubble-screenshot:start]
+  const screenshotSelection = useScreenshotTimelineSelection(routeThreadKey, rows);
+  // [t3code-bubble-screenshot:end]
   const pendingApprovalsByRequestId = new Map(
     pendingApprovals
       .filter(isVisiblePendingApproval)
@@ -1366,6 +1412,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
     onWorktreeSetupWorkLocally: onWorktreeSetupWorkLocally ?? null,
     onOpenWorktreeSetupTerminal: onOpenWorktreeSetupTerminal ?? null,
     workGroupViewState,
+    // [t3code-bubble-screenshot:start]
+    ...screenshotSelection.rowContext,
+    // [t3code-bubble-screenshot:end]
   };
   const compactionAwaitingRow =
     isCompacting &&
@@ -1635,7 +1684,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           data-timeline-root="true"
         >
           <AudioPreviewUnmountContext value={onAudioUnmount}>
-            <TimelineRowContent row={item} />
+            <TimelineRowContent row={item} threadKey={routeThreadKey} />
           </AudioPreviewUnmountContext>
         </div>
       </div>
@@ -1647,6 +1696,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
     sharedState,
     gapRowsKey,
     gapLoading: gapSeamsByRow.size > 0 && historyLoading,
+    // [t3code-bubble-screenshot:start]
+    screenshotSelectionKey: screenshotSelection.extraDataKey,
+    // [t3code-bubble-screenshot:end]
   };
   const timelineListFooter = (
     <TimelineListFooter
@@ -1748,6 +1800,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 (restoringThreadPosition && rememberedPosition?.atEnd === false) ||
                 anchoredEndSpace ||
                 !liveFollowEnabled ||
+                // [t3code-bubble-screenshot:start]
+                screenshotSelection.active ||
+                // [t3code-bubble-screenshot:end]
                 fullscreenAppRowId !== null
                   ? false
                   : isWorking && !syncing && !prefersReducedMotion && settlingListIdentity === null
@@ -1794,6 +1849,22 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 });
               }}
             />
+          {/* [t3code-bubble-screenshot:start] */}
+          {screenshotSelection.active ? (
+            <ThreadScreenshotExportLayer
+              routeThreadKey={routeThreadKey}
+              rows={rows}
+              selectableRowIds={screenshotSelection.selectableRowIds}
+              environmentId={activeThreadEnvironmentId}
+              threadRef={citationThreadRef}
+              markdownCwd={markdownCwd}
+              resolvedTheme={resolvedTheme}
+              timestampFormat={timestampFormat}
+              skills={skills}
+              bottomInset={contentInsetEndAdjustment}
+            />
+          ) : null}
+          {/* [t3code-bubble-screenshot:end] */}
           </TooltipScrollDismissArea>
         </TimelineRowActivityCtx>
       </MarkdownFindContext>
@@ -1948,7 +2019,13 @@ function getItemType(item: MessagesTimelineRow) {
     : `message:${item.message.id}`;
 }
 
-const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
+const TimelineRowContent = memo(function TimelineRowContent({
+  row,
+  threadKey,
+}: {
+  row: TimelineRow;
+  threadKey: string;
+}) {
   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isSubagentGroup = row.kind === "event" && row.projectedItem.item.type === "subagent";
   const isWorkLogRow =
@@ -1959,6 +2036,16 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
   const isExpandedToolGroupHeader =
     (row.kind === "work-toggle" || row.kind === "work-live" || row.kind === "thinking") &&
     row.expanded === true;
+  const dioEnabled = useDioModeStore((state) => state.enabled);
+  const dioDimRead = useDioModeStore((state) => state.dimRead);
+  const dioCollapseRead = useDioModeStore((state) => state.collapseRead);
+  const dioSetMessageRead = useDioModeStore((state) => state.setMessageRead);
+  const dioReadIds = useDioModeStore(
+    (state) => state.readByThread[threadKey] ?? EMPTY_READ_IDS,
+  );
+  const isAssistantMessage = row.kind === "message" && row.message.role === "assistant";
+  const messageId = isAssistantMessage ? row.message.id : null;
+  const isDioRead = messageId !== null && dioReadIds.includes(messageId);
 
   return (
     <div
@@ -1985,6 +2072,10 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           row.kind === "assistant-meta"
           ? "group/assistant"
           : null,
+        dioEnabled && isAssistantMessage && isDioRead && dioDimRead ? "opacity-50" : null,
+        dioEnabled && isAssistantMessage && isDioRead && dioCollapseRead
+          ? "max-h-24 overflow-hidden"
+          : null,
       )}
       data-timeline-row-id={row.id}
       data-timeline-row-kind={row.kind}
@@ -1993,6 +2084,20 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       }
       data-message-role={row.kind === "message" ? row.message.role : undefined}
     >
+      {/* [t3code-bubble-screenshot:start] */}
+      <ScreenshotSelectableRow row={row}>
+      {/* [t3code-bubble-screenshot:end] */}
+      {dioEnabled && messageId !== null ? (
+        <div className="flex justify-end pb-1">
+          <Button
+            size="micro"
+            variant="ghost-muted"
+            onClick={() => dioSetMessageRead(threadKey, messageId, !isDioRead)}
+          >
+            {isDioRead ? "Mark unread" : "Mark read"}
+          </Button>
+        </div>
+      ) : null}
       {isWorkLogRow ? (
         <WorkLogBlock
           continues={row.continuesWorkLog}
@@ -2033,6 +2138,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "working" ? <WorkingTimelineRow row={row} /> : null}
       {row.kind === "worktree-setup" ? <WorktreeSetupTimelineRow row={row} /> : null}
       {row.kind === "event" ? <V2EventTimelineRow row={row} /> : null}
+      {/* [t3code-bubble-screenshot:start] */}
+      </ScreenshotSelectableRow>
+      {/* [t3code-bubble-screenshot:end] */}
     </div>
   );
 });

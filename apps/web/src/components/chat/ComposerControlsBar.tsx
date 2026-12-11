@@ -28,6 +28,7 @@ import {
   ComposerEffortColumn,
   ComposerPickerFooter,
   describeComposerEffort,
+  ModelPickerEffortScope,
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
@@ -187,8 +188,9 @@ export function ComposerControlsBar(props: {
     : [];
   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
   const composerModelPicker = (
-    <ComposerModelPicker
-      environmentId={environmentId}
+    <ModelPickerEffortScope traits={traitsInput} instanceEntries={providerInstanceEntries}>
+      <ComposerModelPicker
+        environmentId={environmentId}
       workspaceCwd={props.workspaceCwd}
       compact={false}
       isComposerOwned
@@ -248,8 +250,9 @@ export function ComposerControlsBar(props: {
       onOpenChange={onModelPickerOpenChange}
       getModelDisabledReason={getModelDisabledReason}
       onOpenProviderSetup={onOpenProviderSetup}
-      {...(onAddProvider ? { onAddProvider } : {})}
-    />
+        {...(onAddProvider ? { onAddProvider } : {})}
+      />
+    </ModelPickerEffortScope>
   );
   return showProviderUnavailable ? (
     <ComposerControl
