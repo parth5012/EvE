@@ -416,7 +416,7 @@ export function ThreadScreenshotCard({
         {options.includeFooter ? (
           <div className="flex items-center justify-between gap-3 border-t border-border/60 bg-muted/20 px-6 py-3 text-xs text-muted-foreground">
             <span className="font-medium text-foreground/75">
-              {projectName ? `T3 Code · ${projectName}` : "T3 Code"}
+              {projectName ? `EvE · ${projectName}` : "EvE"}
             </span>
             <span className="tabular-nums">{formatFooterDate(exportedAt)}</span>
           </div>

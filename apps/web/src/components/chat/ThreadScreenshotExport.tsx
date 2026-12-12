@@ -274,7 +274,7 @@ export function ThreadScreenshotExportLayer({
     activeProject && !activeProject.isScratch
       ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
       : null;
-  const threadTitle = threadShell?.title.trim() || "T3 Code";
+  const threadTitle = threadShell?.title.trim() || "EvE";
 
   const selectedRows = orderSelectedScreenshotRows(rows, selectedRowIds);
   const selectedCount = selectedRows.length;
