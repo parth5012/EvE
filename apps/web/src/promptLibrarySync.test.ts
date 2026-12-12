@@ -171,6 +171,29 @@ describe("promptLibrarySync", () => {
     );
   });
 
+  it("falls back to the shared API when the same-origin origin answers 405", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 405, headers: new Headers(), json: async () => ({}) })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => remote,
+      });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const entry = await createRemotePrompt(
+      { apiBase: "", token: "scoped-token" },
+      { title: "Review", text: "Review this diff" },
+    );
+    expect(entry.id).toBe("review");
+    expect((mockFetch.mock.calls[0] as [string])[0]).toBe("/prompts/api/prompts");
+    expect((mockFetch.mock.calls[1] as [string])[0]).toBe(
+      "https://cron-system.vercel.app/prompts/api/prompts",
+    );
+  });
+
   it("explains an HTML response instead of a JSON parse error", async () => {
     vi.stubGlobal(
       "fetch",
