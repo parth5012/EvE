@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
@@ -6,7 +6,21 @@ import { usePromptLibraryStore } from "../../promptLibraryStore";
 import { usePromptLibraryUiStore } from "../../promptLibraryUiStore";
 import { PromptLibraryEditorDialog } from "./PromptLibraryEditorDialog";
 
-it("edits and saves a saved prompt", async () => {
+// Lets one test hold an edit in flight and observe the saving state.
+const gate = vi.hoisted(() => ({ wait: null as Promise<void> | null }));
+
+vi.mock(import("../../promptLibraryActions"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    updatePrompt: async (...args: Parameters<typeof actual.updatePrompt>) => {
+      if (gate.wait) await gate.wait;
+      return actual.updatePrompt(...args);
+    },
+  };
+});
+
+function seedEditor(): () => void {
   const storeState = usePromptLibraryStore.getState();
   const uiState = usePromptLibraryUiStore.getState();
   usePromptLibraryStore.setState({
@@ -23,7 +37,14 @@ it("edits and saves a saved prompt", async () => {
   usePromptLibraryUiStore.setState({
     session: { kind: "edit", id: 1, promptId: "prompt-1", confirmDelete: false },
   });
+  return () => {
+    usePromptLibraryStore.setState(storeState, true);
+    usePromptLibraryUiStore.setState(uiState, true);
+  };
+}
 
+it("edits and saves a saved prompt", async () => {
+  const restore = seedEditor();
   try {
     await using _screen = await render(<PromptLibraryEditorDialog />);
     await page.getByRole("textbox", { name: "Name" }).fill("New title");
@@ -37,7 +58,30 @@ it("edits and saves a saved prompt", async () => {
     expect(saved?.text).toBe("New text");
     expect(usePromptLibraryUiStore.getState().session).toBeNull();
   } finally {
-    usePromptLibraryStore.setState(storeState, true);
-    usePromptLibraryUiStore.setState(uiState, true);
+    restore();
+  }
+});
+
+it("shows a saving state until the edit settles", async () => {
+  const restore = seedEditor();
+  let release = () => {};
+  gate.wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    await using _screen = await render(<PromptLibraryEditorDialog />);
+    await page.getByRole("textbox", { name: "Name" }).fill("Pending title");
+    await page.getByRole("button", { name: "Save prompt" }).click();
+
+    const saving = page.getByRole("button", { name: "Saving…" });
+    await expect.element(saving).toBeVisible();
+    await expect.element(saving).toBeDisabled();
+
+    release();
+    await expect.element(page.getByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
+  } finally {
+    gate.wait = null;
+    release();
+    restore();
   }
 });
