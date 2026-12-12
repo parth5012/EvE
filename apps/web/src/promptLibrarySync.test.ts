@@ -145,6 +145,32 @@ describe("promptLibrarySync", () => {
     );
   });
 
+  it("says when a failed request was blocked by CORS rather than the network", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", mockFetch);
+    vi.stubGlobal("navigator", { onLine: true });
+
+    await expect(fetchRemotePrompts(config)).rejects.toThrow(
+      "Failed to fetch (host reachable, request blocked by CORS)",
+    );
+    expect((mockFetch.mock.calls[1] as [string, RequestInit])[1].mode).toBe("no-cors");
+  });
+
+  it("says when the host is unreachable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+    );
+    vi.stubGlobal("navigator", { onLine: true });
+
+    await expect(fetchRemotePrompts(config)).rejects.toThrow(
+      "Failed to fetch (host unreachable from this app)",
+    );
+  });
+
   it("explains an HTML response instead of a JSON parse error", async () => {
     vi.stubGlobal(
       "fetch",

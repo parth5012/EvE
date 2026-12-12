@@ -98,12 +98,30 @@ export function remoteToLocal(remote: {
  * (the desktop custom frontend) answers /prompts/api with the app's HTML, so an
  * empty base retries against the shared API directly. CORS there is wildcard.
  */
+async function fetchOrExplain(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    // A no-cors retry succeeding means the host is reachable and only CORS blocked it;
+    // failing again points at the network, TLS or an offline renderer.
+    let reason = navigator.onLine ? "" : " (offline)";
+    try {
+      await fetch(url, { ...init, mode: "no-cors" });
+      reason += " (host reachable, request blocked by CORS)";
+    } catch {
+      reason += " (host unreachable from this app)";
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Prompt library request to ${url} failed: ${message}${reason}`);
+  }
+}
+
 async function request(config: SyncConfig, path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`${config.apiBase}${path}`, init);
+  const response = await fetchOrExplain(`${config.apiBase}${path}`, init);
   if (config.apiBase !== "") return response;
   const contentType = response.headers?.get("content-type") ?? "";
   if (!contentType.includes("text/html")) return response;
-  return fetch(`${LEGACY_DIRECT_API_BASE}${path}`, init);
+  return fetchOrExplain(`${LEGACY_DIRECT_API_BASE}${path}`, init);
 }
 
 async function parseResponse(response: Response): Promise<unknown> {
