@@ -18,6 +18,14 @@ FORCE="${1:-}"
 
 log() { printf '%s %s\n' "$(date -Iseconds)" "$*"; }
 
+ensure_server() {
+  if ! curl -sf "http://127.0.0.1:$PORT/version.json" >/dev/null 2>&1; then
+    log "starting release server on port $PORT"
+    nohup python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$SERVE_DIR" \
+      >/tmp/t3-frontend-release-serve.log 2>&1 &
+  fi
+}
+
 export GIT_TERMINAL_PROMPT=0
 cd "$REPO"
 # A slow or offline remote must not hang the run; local tags are enough then.
@@ -31,6 +39,7 @@ if [ -z "$TAG" ]; then
 fi
 
 if [ "$FORCE" != "--force" ] && [ -f "$STATE" ] && grep -q "\"tag\": *\"$TAG\"" "$STATE"; then
+  ensure_server
   log "$TAG already published"
   exit 0
 fi
@@ -62,10 +71,6 @@ SHA="$(sha256sum "$SERVE_DIR/dist.zip" | cut -d' ' -f1)"
 printf '{"tag":"%s","builtAt":"%s","zip":"dist.zip","sha256":"%s"}\n' \
   "$TAG" "$(date -Iseconds)" "$SHA" > "$STATE"
 
-if ! curl -sf "http://127.0.0.1:$PORT/version.json" >/dev/null 2>&1; then
-  log "starting release server on port $PORT"
-  nohup python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$SERVE_DIR" \
-    >/tmp/t3-frontend-release-serve.log 2>&1 &
-fi
+ensure_server
 
 log "published $TAG ($SHA)"
