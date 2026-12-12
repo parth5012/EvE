@@ -3,6 +3,7 @@ import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
+import { SubagentStrip } from "./SubagentStrip";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
@@ -953,6 +954,8 @@ type SidebarThreadRowProps = {
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
   /** A sample row in the layout editor: no live git, pull request or issue lookups, no hover card. */
   preview?: boolean | undefined;
+  /** Child threads the sidebar lists under this row instead of on their own. */
+  subagents?: ReadonlyArray<SidebarThreadSummary> | undefined;
 };
 
 // Mounted only while renaming, so each rename starts uncommitted.
@@ -1834,6 +1837,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       )}
     >
       {renderLine("bottom", tokensFor("bottom"))}
+      {props.subagents !== undefined && props.subagents.length > 0 ? (
+        <SubagentStrip subagents={props.subagents} onOpen={onThreadActivate} />
+      ) : null}
     </div>
   );
   const titleLineItems = renderLine("middle", tokensFor("middle"));
