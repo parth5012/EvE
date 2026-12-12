@@ -44,7 +44,7 @@ import {
 } from "../panelAnimations";
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
-import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
+import { RecentsSwitcher } from "./RecentsSwitcher";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
@@ -390,6 +390,26 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
     };
   }, [keybindings, router, showSidebar, toggleSidebar, usagePageOpen]);
 
+  // Zen mode: Alt+Z hides the sidebar for a distraction-free view.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener toggling the sidebar
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!event.altKey || event.key.toLowerCase() !== "z" || event.repeat) return;
+      if (event.defaultPrevented) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest("input, textarea, [contenteditable]"))
+      ) {
+        return;
+      }
+      event.preventDefault();
+      toggleSidebar();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleSidebar]);
+
   // The control lives as long as the shell, so it carries the shell's commands. Created
   // once so re-renders never re-register them.
   const [appShellCommandsRef] = useState(
@@ -523,6 +543,7 @@ export function AppSidebarLayout({
           </>
         ) : null}
         {children}
+        <RecentsSwitcher />
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />

@@ -16,6 +16,7 @@ import {
 } from "./chat/threadContextDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
+import { DecisionsPanel } from "./sidebar/DecisionsPanel";
 import { PromptLibraryEditorDialog } from "./sidebar/PromptLibraryEditorDialog";
 import { PromptLibrarySettingsDialog } from "./sidebar/PromptLibrarySettingsDialog";
 import { PromptLibraryShelf } from "./sidebar/PromptLibraryShelf";
@@ -4132,6 +4133,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+<<<<<<< HEAD
           {showRecentSearches ? (
             <>
               <SidebarRecentSearches
@@ -4164,6 +4166,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               </div>
             </>
           ) : null}
+          <DecisionsPanel />
           <PromptLibraryShelf />
           <PromptLibraryEditorDialog />
           <PromptLibrarySettingsDialog />
