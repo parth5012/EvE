@@ -47,6 +47,7 @@ import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentsSwitcher } from "./RecentsSwitcher";
 import { ZenModeController } from "./ZenModeController";
 import { useZenModeStore } from "../zenModeStore";
+import { MissionControl } from "./MissionControl";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
@@ -561,6 +562,7 @@ export function AppSidebarLayout({
         <ZenModeController />
         <RecentsSwitcher />
         <BackgroundThreadAnnouncer />
+        <MissionControl />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>
