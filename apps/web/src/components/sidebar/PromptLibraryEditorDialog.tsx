@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Loader2Icon } from "lucide-react";
 
 import { addPrompt, removePrompt, updatePrompt } from "../../promptLibraryActions";
 import { defaultLibraryTitle } from "./PromptLibraryShelf.logic";
@@ -52,27 +53,38 @@ function PromptLibraryEditor(props: {
   const [confirmDelete, setConfirmDelete] = useState(
     session.kind === "edit" && session.confirmDelete,
   );
+  const [pending, setPending] = useState<"save" | "delete" | null>(null);
 
   const isEditing = session.kind === "edit";
   const canSave = title.trim().length > 0 && text.trim().length > 0;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!canSave) return;
-    const result =
-      session.kind === "new"
-        ? await addPrompt({ title, text })
-        : await updatePrompt(session.promptId, { title, text });
-    if (!result.entry) return;
-    if (!result.durable) notifyNotDurable();
-    close();
+    if (!canSave || pending !== null) return;
+    setPending("save");
+    try {
+      const result =
+        session.kind === "new"
+          ? await addPrompt({ title, text })
+          : await updatePrompt(session.promptId, { title, text });
+      if (!result.entry) return;
+      if (!result.durable) notifyNotDurable();
+      close();
+    } finally {
+      setPending(null);
+    }
   }
 
   async function handleDelete(): Promise<void> {
-    if (session.kind !== "edit") return;
-    const result = await removePrompt(session.promptId);
-    if (result.entry && !result.durable) notifyNotDurable();
-    close();
+    if (session.kind !== "edit" || pending !== null) return;
+    setPending("delete");
+    try {
+      const result = await removePrompt(session.promptId);
+      if (result.entry && !result.durable) notifyNotDurable();
+      close();
+    } finally {
+      setPending(null);
+    }
   }
 
   return (
@@ -88,11 +100,23 @@ function PromptLibraryEditor(props: {
           <div className="flex flex-col gap-4">
             <p className="text-sm">Delete “{title}”? This cannot be undone.</p>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setConfirmDelete(false)}>
+              <Button
+                variant="outline"
+                disabled={pending !== null}
+                onClick={() => setConfirmDelete(false)}
+              >
                 Cancel
               </Button>
-              <Button variant="destructive" onClick={() => void handleDelete()}>
-                Delete
+              <Button
+                variant="destructive"
+                disabled={pending !== null}
+                aria-busy={pending === "delete" || undefined}
+                onClick={() => void handleDelete()}
+              >
+                {pending === "delete" ? (
+                  <Loader2Icon aria-hidden className="animate-spin" />
+                ) : null}
+                {pending === "delete" ? "Deleting…" : "Delete"}
               </Button>
             </DialogFooter>
           </div>
@@ -122,11 +146,23 @@ function PromptLibraryEditor(props: {
                   Delete
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" onClick={close}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending !== null}
+                onClick={close}
+              >
                 Cancel
               </Button>
-              <Button type="submit" disabled={!canSave}>
-                Save prompt
+              <Button
+                type="submit"
+                disabled={!canSave || pending !== null}
+                aria-busy={pending === "save" || undefined}
+              >
+                {pending === "save" ? (
+                  <Loader2Icon aria-hidden className="animate-spin" />
+                ) : null}
+                {pending === "save" ? "Saving…" : "Save prompt"}
               </Button>
             </DialogFooter>
           </form>
