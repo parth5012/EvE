@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   ChevronDownIcon,
   PlusIcon,
+  RefreshCwIcon,
   Settings2Icon,
   SquarePenIcon,
   Trash2Icon,
@@ -42,10 +43,38 @@ export function PromptLibraryShelf() {
   const composerHandle = useComposerHandleContext();
   const [expanded, setExpanded] = useLocalStorage(EXPANDED_KEY, false, Schema.Boolean);
   const [query, setQuery] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const visibleEntries = filterLibraryPrompts(entries, query);
 
+  async function refresh(): Promise<void> {
+    if (refreshing) return;
+    if (!readSyncConfig()) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "info",
+          title: "Sync is off",
+          description: "Connect the shared library in Prompt Library settings first.",
+        }),
+      );
+      return;
+    }
+    setRefreshing(true);
+    try {
+      await syncNow();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   useEffect(() => {
-    if (readSyncConfig()) void syncNow();
+    if (!readSyncConfig()) return;
+    void syncNow();
+    // Coming back to the window is when server-side changes are most likely.
+    const onFocus = () => {
+      void syncNow();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   function handleInsert(text: string): void {
@@ -97,6 +126,15 @@ export function PromptLibraryShelf() {
           className="rounded-md p-1 text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
         >
           <PlusIcon aria-hidden className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Refresh prompts from the shared library"
+          disabled={refreshing}
+          onClick={() => void refresh()}
+          className="rounded-md p-1 text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground disabled:opacity-50"
+        >
+          <RefreshCwIcon aria-hidden className={cn("size-3.5", refreshing && "animate-spin")} />
         </button>
         <button
           type="button"
