@@ -119,8 +119,11 @@ async function fetchOrExplain(url: string, init?: RequestInit): Promise<Response
 async function request(config: SyncConfig, path: string, init?: RequestInit): Promise<Response> {
   const response = await fetchOrExplain(`${config.apiBase}${path}`, init);
   if (config.apiBase !== "") return response;
+  // An empty base means "try the same origin, then the shared API". Only the
+  // dev server proxies /prompts/api; the desktop origin answers with HTML or a
+  // 405 for writes, so any failed same-origin reply falls back to the API.
   const contentType = response.headers?.get("content-type") ?? "";
-  if (!contentType.includes("text/html")) return response;
+  if (response.ok && !contentType.includes("text/html")) return response;
   return fetchOrExplain(`${LEGACY_DIRECT_API_BASE}${path}`, init);
 }
 
