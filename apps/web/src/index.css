@@ -2900,3 +2900,26 @@ code {
 .messages-timeline-scroll:focus-visible {
   outline: none;
 }
+
+/* Zen mode: a softer, slower sidebar slide with a fade, only while zen is on. */
+[data-zen="true"][data-panel-animations="true"] [data-slot="sidebar-gap"] {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 260ms;
+}
+
+[data-zen="true"][data-panel-animations="true"] [data-slot="sidebar-container"] {
+  transition-property: left, right, width, opacity;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: 260ms;
+}
+
+[data-zen="true"] [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-container"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-zen="true"] [data-slot="sidebar-gap"],
+  [data-zen="true"] [data-slot="sidebar-container"] {
+    transition-duration: 1ms;
+  }
+}

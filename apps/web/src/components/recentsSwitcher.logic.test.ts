@@ -10,6 +10,7 @@ function shell(
 ): EnvironmentThreadShell {
   return {
     id,
+    environmentId: "environment-test",
     updatedAt,
     lineage: {
       relationshipToParent: relationshipToParent === "side-chat" ? null : relationshipToParent,
@@ -42,6 +43,18 @@ describe("rankRecentThreads", () => {
       8,
     );
     expect(ranked.map((thread) => thread.id)).toEqual(["thread"]);
+  });
+
+  it("leaves out threads the person excluded", () => {
+    const ranked = rankRecentThreads(
+      [
+        shell("keep", "2026-12-01T00:00:00.000Z"),
+        shell("hidden", "2026-12-12T00:00:00.000Z"),
+      ],
+      8,
+      new Set(["environment-test:hidden"]),
+    );
+    expect(ranked.map((thread) => thread.id)).toEqual(["keep"]);
   });
 
   it("names what a switcher tile should say about each thread", () => {

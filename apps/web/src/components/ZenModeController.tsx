@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useZenModeStore } from "../zenModeStore";
 import { useSidebar } from "./ui/sidebar";
@@ -13,6 +13,12 @@ const EDGE_WIDTH_PX = 10;
 export function ZenModeController() {
   const enabled = useZenModeStore((state) => state.enabled);
   const { open, setOpen, isMobile } = useSidebar();
+  const openTimer = useRef<number | undefined>(undefined);
+  const cancelOpen = () => {
+    if (openTimer.current !== undefined) window.clearTimeout(openTimer.current);
+    openTimer.current = undefined;
+  };
+  useEffect(() => cancelOpen, []);
 
   // Entering zen (or reloading with it on) hides the sidebar; leaving it is
   // handled by the Alt+Z shortcut, which opens the sidebar again.
@@ -55,7 +61,13 @@ export function ZenModeController() {
       data-zen-edge=""
       className="fixed inset-y-0 left-0 z-50"
       style={{ width: EDGE_WIDTH_PX }}
-      onPointerEnter={() => setOpen(true)}
+      onPointerEnter={(event) => {
+        // A short dwell keeps a pointer merely crossing the edge from popping the sidebar.
+        if (event.pointerType === "touch") return;
+        cancelOpen();
+        openTimer.current = window.setTimeout(() => setOpen(true), 80);
+      }}
+      onPointerLeave={cancelOpen}
     />
   );
 }

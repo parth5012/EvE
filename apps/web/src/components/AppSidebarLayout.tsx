@@ -513,6 +513,7 @@ export function AppSidebarLayout({
         data-panel-animations={
           routePanelAnimationsActive || zenModeEnabled ? "true" : "false"
         }
+        data-zen={zenModeEnabled ? "true" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >
