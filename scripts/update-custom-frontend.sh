@@ -69,7 +69,8 @@ cd "$REPO"
 # Fetch tags only: the default refspec also pulls every branch and is much slower.
 timeout 300 git fetch origin 'refs/tags/*:refs/tags/*' --quiet ||
   log "fetch failed or timed out; using local tags"
-TAG="$(git tag --list 'v0.1.16-nightly.*' --sort=-v:refname | head -1)"
+# Match every nightly, not one minor line: T3 bumps the minor between nightlies.
+TAG="$(git tag --list 'v*-nightly.*' --sort=-v:refname | head -1)"
 if [ -z "$TAG" ]; then
   log "no T3 nightly tag found"
   exit 0
