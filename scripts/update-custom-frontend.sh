@@ -70,7 +70,8 @@ cd "$REPO"
 timeout 300 git fetch origin 'refs/tags/*:refs/tags/*' --quiet ||
   log "fetch failed or timed out; using local tags"
 # Match every nightly, not one minor line: T3 bumps the minor between nightlies.
-TAG="$(git tag --list 'v*-nightly.*' --sort=-v:refname | head -1)"
+# No `head` in the pipeline: it closes the pipe early and pipefail turns that into SIGPIPE.
+TAG="$(git for-each-ref --sort=-v:refname --count=1 --format='%(refname:short)' 'refs/tags/v*-nightly.*')"
 if [ -z "$TAG" ]; then
   log "no T3 nightly tag found"
   exit 0
