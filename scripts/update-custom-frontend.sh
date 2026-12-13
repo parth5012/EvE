@@ -10,7 +10,7 @@ set -euo pipefail
 REPO="/home/parth/projects/t3code-prompt-library"
 RELEASE_DIR="/home/parth/projects/t3code-prompt-release"
 SERVE_DIR="/home/parth/projects/t3code-frontend-release"
-SOURCE_BRANCH="feat/prompt-library"
+SOURCE_BRANCH="custom"
 RELEASE_BRANCH="release/custom-frontend"
 PORT="${T3_FRONTEND_PORT:-8100}"
 STATE="$SERVE_DIR/version.json"
