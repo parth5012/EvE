@@ -97,9 +97,10 @@ if ! timeout 300 git rebase "$TAG" >/dev/null 2>&1; then
 fi
 
 log "building $TAG"
-timeout 1800 pnpm install --frozen-lockfile
+timeout 3600 pnpm install --frozen-lockfile
 cd apps/web
-timeout 900 ../../node_modules/.bin/vp build
+# A busy machine (another worktree building in parallel) can stretch this well past 15 minutes.
+timeout 2400 ../../node_modules/.bin/vp build
 find dist -name '*.map' -delete
 
 mkdir -p "$SERVE_DIR"
