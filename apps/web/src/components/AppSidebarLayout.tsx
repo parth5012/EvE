@@ -526,6 +526,7 @@ export function AppSidebarLayout({
           routePanelAnimationsActive || zenModeEnabled ? "true" : "false"
         }
         data-window-fullscreen={isWindowFullscreen ? "" : undefined}
+        data-zen={zenModeEnabled ? "true" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >

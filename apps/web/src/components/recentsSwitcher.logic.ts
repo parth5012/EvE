@@ -1,4 +1,9 @@
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+
+export function switcherThreadKey(thread: EnvironmentThreadShell): string {
+  return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+}
 
 /** Subagents, side chats and delegated children are work inside a thread, not threads to switch to. */
 export function isTopLevelThread(thread: EnvironmentThreadShell): boolean {
@@ -9,13 +14,18 @@ export function isTopLevelThread(thread: EnvironmentThreadShell): boolean {
   );
 }
 
-/** Most recently active top-level threads first, capped for the Ctrl+Tab switcher. */
+/**
+ * Most recently active top-level threads first, capped for the Ctrl+Tab
+ * switcher. Threads the person excluded are left out.
+ */
 export function rankRecentThreads(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   limit: number,
+  excludedKeys: ReadonlySet<string> = new Set(),
 ): ReadonlyArray<EnvironmentThreadShell> {
   return threads
     .filter(isTopLevelThread)
+    .filter((thread) => !excludedKeys.has(switcherThreadKey(thread)))
     .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt))
     .slice(0, limit);
 }
