@@ -89,9 +89,12 @@ export function RecentsSwitcher() {
       <div
         role="listbox"
         aria-label="Recent threads"
-        className="w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-1.5 shadow-2xl"
+        className="w-[30rem] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-2 shadow-2xl"
         onPointerDown={(event) => event.stopPropagation()}
       >
+        <p className="px-2 pb-1.5 pt-0.5 text-[11px] font-medium text-muted-foreground">
+          Recent threads
+        </p>
         {recents.map((thread, index) => (
           <button
             key={`${thread.environmentId}:${thread.id}`}
@@ -101,19 +104,19 @@ export function RecentsSwitcher() {
             onPointerEnter={() => select(index)}
             onClick={() => close(true)}
             className={cn(
-              "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
+              "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px]",
               index === state.index
                 ? "bg-accent text-accent-foreground"
                 : "text-popover-foreground hover:bg-accent/60",
             )}
           >
-            <span className="w-4 shrink-0 text-center text-[10px] text-muted-foreground tabular-nums">
+            <span className="flex size-5 shrink-0 items-center justify-center rounded border border-border/70 text-[10px] text-muted-foreground tabular-nums">
               {index + 1}
             </span>
             <span className="min-w-0 flex-1 truncate">{thread.title}</span>
           </button>
         ))}
-        <p className="px-2 py-1 text-[10px] text-muted-foreground">
+        <p className="px-2 pt-1.5 text-[10px] text-muted-foreground">
           Ctrl+Tab cycles · release Ctrl to open · Esc cancels
         </p>
       </div>

@@ -45,6 +45,8 @@ import {
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentsSwitcher } from "./RecentsSwitcher";
+import { ZenModeController } from "./ZenModeController";
+import { useZenModeStore } from "../zenModeStore";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
@@ -333,7 +335,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   // Wrapped fills the window under the dialogs, where this control would sit on top of it.
   const wrappedOpen = useLocation({ select: (location) => location.pathname === "/wrapped" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, setOpen } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
   const isSidebarVisible = useSidebarVisibility();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
@@ -390,8 +392,8 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
     };
   }, [keybindings, router, showSidebar, toggleSidebar, usagePageOpen]);
 
-  // Zen mode: Alt+Z hides the sidebar for a distraction-free view.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener toggling the sidebar
+  // Zen mode: Alt+Z hides the sidebar; it slides out from the left edge on hover.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener toggling zen mode
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.altKey || event.key.toLowerCase() !== "z" || event.repeat) return;
@@ -404,11 +406,18 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
         return;
       }
       event.preventDefault();
-      toggleSidebar();
+      const zen = useZenModeStore.getState();
+      if (zen.enabled) {
+        zen.setEnabled(false);
+        setOpen(true);
+      } else {
+        zen.setEnabled(true);
+        setOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toggleSidebar]);
+  }, [setOpen]);
 
   // The control lives as long as the shell, so it carries the shell's commands. Created
   // once so re-renders never re-register them.
@@ -543,6 +552,7 @@ export function AppSidebarLayout({
           </>
         ) : null}
         {children}
+        <ZenModeController />
         <RecentsSwitcher />
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
