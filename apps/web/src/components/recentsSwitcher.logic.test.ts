@@ -3,8 +3,20 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { rankRecentThreads } from "./recentsSwitcher.logic";
 
-function shell(id: string, updatedAt: string): EnvironmentThreadShell {
-  return { id, updatedAt } as unknown as EnvironmentThreadShell;
+function shell(
+  id: string,
+  updatedAt: string,
+  relationshipToParent: "subagent" | "side-chat" | null = null,
+): EnvironmentThreadShell {
+  return {
+    id,
+    updatedAt,
+    lineage: {
+      relationshipToParent: relationshipToParent === "side-chat" ? null : relationshipToParent,
+      sideChat: relationshipToParent === "side-chat",
+    },
+    delegatedFrom: null,
+  } as unknown as EnvironmentThreadShell;
 }
 
 describe("rankRecentThreads", () => {
@@ -18,6 +30,18 @@ describe("rankRecentThreads", () => {
       2,
     );
     expect(ranked.map((thread) => thread.id)).toEqual(["newest", "middle"]);
+  });
+
+  it("leaves out subagents and side chats", () => {
+    const ranked = rankRecentThreads(
+      [
+        shell("thread", "2026-12-01T00:00:00.000Z"),
+        shell("subagent", "2026-12-12T00:00:00.000Z", "subagent"),
+        shell("side-chat", "2026-12-11T00:00:00.000Z", "side-chat"),
+      ],
+      8,
+    );
+    expect(ranked.map((thread) => thread.id)).toEqual(["thread"]);
   });
 
   it("does not mutate the input", () => {
