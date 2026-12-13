@@ -1,7 +1,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { describe, expect, it } from "vite-plus/test";
 
-import { rankRecentThreads } from "./recentsSwitcher.logic";
+import { rankRecentThreads, threadSwitchStatus } from "./recentsSwitcher.logic";
 
 function shell(
   id: string,
@@ -42,6 +42,15 @@ describe("rankRecentThreads", () => {
       8,
     );
     expect(ranked.map((thread) => thread.id)).toEqual(["thread"]);
+  });
+
+  it("names what a switcher tile should say about each thread", () => {
+    const withState = (overrides: Record<string, unknown>) =>
+      ({ runtime: null, ...overrides }) as unknown as EnvironmentThreadShell;
+    expect(threadSwitchStatus(withState({ hasPendingApprovals: true }))).toBe("approval");
+    expect(threadSwitchStatus(withState({ hasPendingUserInput: true }))).toBe("question");
+    expect(threadSwitchStatus(withState({ runtime: { status: "running" } }))).toBe("working");
+    expect(threadSwitchStatus(withState({ runtime: { status: "idle" } }))).toBe("idle");
   });
 
   it("does not mutate the input", () => {

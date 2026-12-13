@@ -20,18 +20,31 @@ export function ZenModeController() {
     if (!isMobile && enabled) setOpen(false);
   }, [enabled, isMobile, setOpen]);
 
-  // Leaving the revealed sidebar hides it again.
+  // Leaving the revealed sidebar hides it again, after a short grace period so
+  // brushing past a dialog or the resize handle does not snap it shut.
   useEffect(() => {
     if (!enabled || !open || isMobile) return;
     const sidebar = document.querySelector('[data-slot="sidebar"]');
     if (!(sidebar instanceof HTMLElement)) return;
+    let timer: number | undefined;
+    const cancel = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+    };
+    const onPointerEnter = () => cancel();
     const onPointerLeave = (event: PointerEvent) => {
       // Ignore leaving into a floating surface attached to the sidebar.
       if (event.relatedTarget instanceof Node && sidebar.contains(event.relatedTarget)) return;
-      setOpen(false);
+      cancel();
+      timer = window.setTimeout(() => setOpen(false), 280);
     };
+    sidebar.addEventListener("pointerenter", onPointerEnter);
     sidebar.addEventListener("pointerleave", onPointerLeave);
-    return () => sidebar.removeEventListener("pointerleave", onPointerLeave);
+    return () => {
+      cancel();
+      sidebar.removeEventListener("pointerenter", onPointerEnter);
+      sidebar.removeEventListener("pointerleave", onPointerLeave);
+    };
   }, [enabled, isMobile, open, setOpen]);
 
   if (!enabled || isMobile) return null;

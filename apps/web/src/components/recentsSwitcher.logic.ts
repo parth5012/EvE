@@ -19,3 +19,13 @@ export function rankRecentThreads(
     .toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt))
     .slice(0, limit);
 }
+
+export type ThreadSwitchStatus = "approval" | "question" | "working" | "idle";
+
+/** What a switcher tile says about the thread, in the order that matters to a person. */
+export function threadSwitchStatus(thread: EnvironmentThreadShell): ThreadSwitchStatus {
+  if (thread.hasPendingApprovals) return "approval";
+  if (thread.hasPendingUserInput) return "question";
+  if (thread.runtime !== null && thread.runtime.status !== "idle") return "working";
+  return "idle";
+}
