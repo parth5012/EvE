@@ -271,9 +271,10 @@ const DecisionBody = memo(function DecisionBody(props: {
 
 function DecisionFlashcards(props: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly initialIndex: number;
   readonly onClose: () => void;
 }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(props.initialIndex);
   const count = props.threads.length;
 
   useEffect(() => {
@@ -294,7 +295,7 @@ function DecisionFlashcards(props: {
   const kind = current.hasPendingApprovals ? "Approval" : "Question";
 
   return (
-    <div className="fixed inset-0 z-100 flex items-start justify-center bg-black/40 pt-[12vh]">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4">
       <div className="w-[34rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover shadow-2xl">
         <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
           <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
@@ -360,9 +361,9 @@ function DecisionFlashcards(props: {
 export function DecisionsPanel() {
   const threads = useQuietThreadShells();
   const [collapsed, setCollapsed] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
-  const { attention, working } = partitionDecisionThreads(threads);
-  if (attention.length === 0 && working.length === 0) return null;
+  const [review, setReview] = useState<{ readonly at: number } | null>(null);
+  const { attention } = partitionDecisionThreads(threads);
+  if (attention.length === 0) return null;
 
   return (
     <div className="mb-1" data-decisions-panel="">
@@ -385,23 +386,21 @@ export function DecisionsPanel() {
             </span>
           ) : null}
         </button>
-        {attention.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setReviewing(true)}
-            className="rounded-md border border-border/70 px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground hover:bg-sidebar-accent"
-          >
-            Review
-          </button>
-        ) : null}
+        <button
+          type="button"
+          onClick={() => setReview({ at: 0 })}
+          className="rounded-md border border-border/70 px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+        >
+          Review
+        </button>
       </div>
       {collapsed ? null : (
         <div className="mt-1 flex flex-col gap-0.5">
-          {attention.slice(0, 4).map((thread) => (
+          {attention.slice(0, 4).map((thread, index) => (
             <button
               key={`${thread.environmentId}:${thread.id}`}
               type="button"
-              onClick={() => setReviewing(true)}
+              onClick={() => setReview({ at: index })}
               className="flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
             >
               {thread.hasPendingApprovals ? (
@@ -420,16 +419,14 @@ export function DecisionsPanel() {
               +{attention.length - 4} more waiting
             </p>
           ) : null}
-          {working.length > 0 ? (
-            <p className="px-2 text-[11px] text-muted-foreground">
-              {working.length} working: {working.slice(0, 3).map((thread) => thread.title).join(", ")}
-              {working.length > 3 ? "…" : ""}
-            </p>
-          ) : null}
         </div>
       )}
-      {reviewing ? (
-        <DecisionFlashcards threads={attention} onClose={() => setReviewing(false)} />
+      {review !== null ? (
+        <DecisionFlashcards
+          threads={attention}
+          initialIndex={review.at}
+          onClose={() => setReview(null)}
+        />
       ) : null}
     </div>
   );

@@ -472,6 +472,9 @@ export function AppSidebarLayout({
     panelAnimationsActive,
   );
   const routePanelAnimationsActive = panelAnimationsActive && !panelAnimationsSuppressed;
+  // Zen's edge reveal is a sidebar slide, so keep its transition on even when a
+  // route change would otherwise suppress panel animations.
+  const zenModeEnabled = useZenModeStore((state) => state.enabled);
   const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
   // A clamped drag may not change width, so viewport changes need a separate subscription.
@@ -507,7 +510,9 @@ export function AppSidebarLayout({
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider
         className="h-dvh! min-h-0!"
-        data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
+        data-panel-animations={
+          routePanelAnimationsActive || zenModeEnabled ? "true" : "false"
+        }
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >

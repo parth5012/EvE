@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useQuietThreadShells } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { rankRecentThreads } from "./recentsSwitcher.logic";
+import { rankRecentThreads, threadSwitchStatus } from "./recentsSwitcher.logic";
 import { cn } from "../lib/utils";
 
 const MAX_RECENTS = 8;
@@ -81,42 +81,67 @@ export function RecentsSwitcher() {
   }, [close]);
 
   if (!state.open) return null;
+  const statusLabel = {
+    approval: "Needs approval",
+    question: "Question waiting",
+    working: "Working",
+    idle: "Idle",
+  } as const;
+  const statusDot = {
+    approval: "bg-warning-foreground",
+    question: "bg-indigo-500",
+    working: "bg-info-foreground",
+    idle: "bg-muted-foreground/50",
+  } as const;
   return (
     <div
-      className="fixed inset-0 z-100 flex items-start justify-center bg-black/40 pt-[18vh]"
+      className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4"
       onPointerDown={() => close(false)}
     >
       <div
         role="listbox"
         aria-label="Recent threads"
-        className="w-[30rem] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-2 shadow-2xl"
+        className="w-[34rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover p-3 shadow-2xl"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <p className="px-2 pb-1.5 pt-0.5 text-[11px] font-medium text-muted-foreground">
+        <p className="px-0.5 pb-2 text-[11px] font-medium text-muted-foreground">
           Recent threads
         </p>
-        {recents.map((thread, index) => (
-          <button
-            key={`${thread.environmentId}:${thread.id}`}
-            type="button"
-            role="option"
-            aria-selected={index === state.index}
-            onPointerEnter={() => select(index)}
-            onClick={() => close(true)}
-            className={cn(
-              "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px]",
-              index === state.index
-                ? "bg-accent text-accent-foreground"
-                : "text-popover-foreground hover:bg-accent/60",
-            )}
-          >
-            <span className="flex size-5 shrink-0 items-center justify-center rounded border border-border/70 text-[10px] text-muted-foreground tabular-nums">
-              {index + 1}
-            </span>
-            <span className="min-w-0 flex-1 truncate">{thread.title}</span>
-          </button>
-        ))}
-        <p className="px-2 pt-1.5 text-[10px] text-muted-foreground">
+        <div className="grid grid-cols-2 gap-2">
+          {recents.map((thread, index) => {
+            const status = threadSwitchStatus(thread);
+            return (
+              <button
+                key={`${thread.environmentId}:${thread.id}`}
+                type="button"
+                role="option"
+                aria-selected={index === state.index}
+                onPointerEnter={() => select(index)}
+                onClick={() => close(true)}
+                className={cn(
+                  "flex min-w-0 flex-col gap-1 rounded-xl border p-2.5 text-left transition-colors",
+                  index === state.index
+                    ? "border-foreground/35 bg-accent text-accent-foreground shadow-sm"
+                    : "border-border/70 bg-card/40 text-popover-foreground hover:bg-accent/50",
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    aria-hidden
+                    className={cn("size-1.5 shrink-0 rounded-full", statusDot[status])}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">
+                    {thread.title}
+                  </span>
+                </span>
+                <span className="truncate text-[10.5px] text-muted-foreground">
+                  {statusLabel[status]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="px-0.5 pt-2 text-[10px] text-muted-foreground">
           Ctrl+Tab cycles · release Ctrl to open · Esc cancels
         </p>
       </div>
