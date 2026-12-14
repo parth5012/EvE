@@ -7,11 +7,15 @@ function shell(
   id: string,
   updatedAt: string,
   relationshipToParent: "subagent" | "side-chat" | null = null,
+  parked: { readonly settled?: boolean; readonly archived?: boolean } = {},
 ): EnvironmentThreadShell {
   return {
     id,
     environmentId: "environment-test",
     updatedAt,
+    archivedAt: parked.archived ? updatedAt : null,
+    settledAt: parked.settled ? updatedAt : null,
+    settledOverride: null,
     lineage: {
       relationshipToParent: relationshipToParent === "side-chat" ? null : relationshipToParent,
       sideChat: relationshipToParent === "side-chat",
@@ -43,6 +47,18 @@ describe("rankRecentThreads", () => {
       8,
     );
     expect(ranked.map((thread) => thread.id)).toEqual(["thread"]);
+  });
+
+  it("leaves out settled and archived threads", () => {
+    const ranked = rankRecentThreads(
+      [
+        shell("live", "2026-12-01T00:00:00.000Z"),
+        shell("settled", "2026-12-12T00:00:00.000Z", null, { settled: true }),
+        shell("archived", "2026-12-11T00:00:00.000Z", null, { archived: true }),
+      ],
+      8,
+    );
+    expect(ranked.map((thread) => thread.id)).toEqual(["live"]);
   });
 
   it("leaves out threads the person excluded", () => {
