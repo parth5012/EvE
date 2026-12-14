@@ -5,12 +5,18 @@ export function switcherThreadKey(thread: EnvironmentThreadShell): string {
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
 }
 
-/** Subagents, side chats and delegated children are work inside a thread, not threads to switch to. */
+/**
+ * Subagents, side chats and delegated children are work inside a thread, not
+ * threads to switch to, and settled or archived threads are parked, not recent.
+ */
 export function isTopLevelThread(thread: EnvironmentThreadShell): boolean {
   return (
     thread.lineage.relationshipToParent !== "subagent" &&
     thread.lineage.sideChat !== true &&
-    thread.delegatedFrom == null
+    thread.delegatedFrom == null &&
+    thread.archivedAt == null &&
+    thread.settledAt == null &&
+    thread.settledOverride !== "settled"
   );
 }
 
