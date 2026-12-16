@@ -89,6 +89,33 @@ if [ ! -e "$RELEASE_DIR" ]; then
   git worktree add --quiet "$RELEASE_DIR" -B "$RELEASE_BRANCH" "$SOURCE_BRANCH"
 fi
 
+# What the new nightly brings over the one last published, so upstream features
+# are reported with every update instead of being discovered by surprise.
+PREVIOUS_TAG=""
+if [ -f "$STATE" ]; then
+  PREVIOUS_TAG="$(sed -n 's/.*"tag": *"\([^"]*\)".*/\1/p' "$STATE")"
+fi
+
+write_changelog() {
+  [ -n "$PREVIOUS_TAG" ] && [ "$PREVIOUS_TAG" != "$TAG" ] || return 0
+  git rev-parse --verify --quiet "refs/tags/$PREVIOUS_TAG" >/dev/null || return 0
+  local out="$SERVE_DIR/CHANGELOG.md"
+  {
+    printf '# T3 nightly changes: %s -> %s\n\n' "$PREVIOUS_TAG" "$TAG"
+    printf 'Generated %s from upstream commit subjects.\n\n' "$(date -Iseconds)"
+    printf '## Web UI (apps/web)\n\n'
+    # sed, not head: pipefail turns head's early close into SIGPIPE.
+    git log --no-merges --format='- %s' "$PREVIOUS_TAG..$TAG" -- apps/web | sed -n '1,80p'
+    printf '\n## Everything else\n\n'
+    git log --no-merges --format='- %s' "$PREVIOUS_TAG..$TAG" -- . ':(exclude)apps/web' |
+      sed -n '1,120p'
+    printf '\n'
+  } > "$out"
+  log "wrote $out"
+  log "web UI changes in $TAG since $PREVIOUS_TAG:"
+  git log --no-merges --format='  - %s' "$PREVIOUS_TAG..$TAG" -- apps/web | sed -n '1,20p'
+}
+
 cd "$RELEASE_DIR"
 git checkout -B "$RELEASE_BRANCH" "$SOURCE_BRANCH" --quiet
 if ! timeout 300 git rebase "$TAG" >/dev/null 2>&1; then
@@ -97,6 +124,8 @@ if ! timeout 300 git rebase "$TAG" >/dev/null 2>&1; then
   record_conflict
   exit 1
 fi
+
+write_changelog
 
 log "building $TAG"
 timeout 3600 pnpm install --frozen-lockfile
