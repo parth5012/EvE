@@ -322,8 +322,9 @@ function DecisionFlashcards(props: {
             key={`${current.environmentId}:${current.id}`}
             thread={current}
             onResolved={() => {
-              if (index + 1 >= count) props.onClose();
-              else setIndex(index + 1);
+              // The resolved thread leaves the list, so the same index already
+              // names the next decision; advancing would skip one.
+              if (index >= count - 1) props.onClose();
             }}
           />
         </div>
