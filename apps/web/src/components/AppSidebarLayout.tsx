@@ -561,7 +561,6 @@ export function AppSidebarLayout({
         <ZenModeController />
         <RecentsSwitcher />
         <BackgroundThreadAnnouncer />
-        <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>
