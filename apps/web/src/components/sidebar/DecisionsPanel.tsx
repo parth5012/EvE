@@ -97,6 +97,7 @@ function ApprovalDecision(props: {
       <ApprovalText text={approval.detail || approval.requestKind} />
       {approval.reason ? <p className="text-muted-foreground">{approval.reason}</p> : null}
       <ComposerPendingApprovalActions
+        environmentId={thread.environmentId}
         requestId={approval.requestId}
         isResponding={responding}
         canRespond={approval.responseCapability === "live"}
