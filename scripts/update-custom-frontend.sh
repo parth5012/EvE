@@ -131,7 +131,7 @@ log "building $TAG"
 timeout 3600 pnpm install --frozen-lockfile
 cd apps/web
 # A busy machine (another worktree building in parallel) can stretch this well past 15 minutes.
-timeout 2400 ../../node_modules/.bin/vp build
+timeout 7200 ../../node_modules/.bin/vp build
 find dist -name '*.map' -delete
 
 mkdir -p "$SERVE_DIR"
