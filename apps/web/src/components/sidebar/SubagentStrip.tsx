@@ -1,7 +1,7 @@
 import { useGT } from "gt-react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { cn } from "~/lib/utils";
-import { subagentFaces, type SubagentFaceStatus } from "./subagentStrip";
+import { subagentFaces, type SubagentFaceStatus } from "./subagentGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
 const MAX_FACES = 4;

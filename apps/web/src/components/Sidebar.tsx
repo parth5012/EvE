@@ -192,7 +192,7 @@ import {
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
-import { groupSubagentsByParent } from "./sidebar/subagentStrip";
+import { groupSubagentsByParent } from "./sidebar/subagentGrouping";
 import { cn } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,

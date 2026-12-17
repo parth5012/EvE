@@ -6,7 +6,7 @@ import {
   groupSubagentsByParent,
   subagentFaceStatus,
   subagentFaces,
-} from "./subagentStrip";
+} from "./subagentGrouping";
 
 const environmentId = EnvironmentId.make("environment-test");
 
@@ -39,7 +39,7 @@ function shell(
   } as unknown as EnvironmentThreadShell;
 }
 
-describe("subagentStrip", () => {
+describe("subagentGrouping", () => {
   it("groups only children the sidebar hides under their parent, in creation order", () => {
     const parent = shell("parent");
     const laterChild = shell("later", {
