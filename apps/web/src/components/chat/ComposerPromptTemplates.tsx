@@ -3,7 +3,7 @@ import { SlidersHorizontalIcon } from "lucide-react";
 
 import { useComposerTemplatePrefs, MAX_TEMPLATE_PILLS } from "../../composerTemplatePrefs";
 import { usePromptLibraryStore } from "../../promptLibraryStore";
-import { visibleTemplateEntries } from "./composerTemplates.logic";
+import { visibleTemplateEntries } from "../composerTemplates.logic";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 
 /**
