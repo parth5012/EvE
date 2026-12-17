@@ -1217,10 +1217,36 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
-  const subagentsByParentKey = useMemo(
-    () => groupSubagentsByParent(threads, delegatedUnderParent),
-    [delegatedUnderParent, threads],
+  // Reuses the previous array for each parent while its children are unchanged,
+  // so a thread update elsewhere does not re-render every row with subagents.
+  const subagentListsRef = useRef(
+    new Map<
+      string,
+      { readonly signature: string; readonly list: ReadonlyArray<EnvironmentThreadShell> }
+    >(),
   );
+  const subagentsByParentKey = useMemo(() => {
+    const next = groupSubagentsByParent(threads, delegatedUnderParent);
+    const stable = new Map<string, ReadonlyArray<EnvironmentThreadShell>>();
+    const kept = new Map<
+      string,
+      { readonly signature: string; readonly list: ReadonlyArray<EnvironmentThreadShell> }
+    >();
+    for (const [key, list] of next) {
+      const signature = list
+        .map(
+          (thread) =>
+            `${thread.id}:${thread.updatedAt}:${thread.runtime?.status ?? ""}:${thread.hasPendingApprovals}:${thread.hasPendingUserInput}:${thread.title}`,
+        )
+        .join("|");
+      const previous = subagentListsRef.current.get(key);
+      const entry = previous?.signature === signature ? previous : { signature, list };
+      kept.set(key, entry);
+      stable.set(key, entry.list);
+    }
+    subagentListsRef.current = kept;
+    return stable;
+  }, [delegatedUnderParent, threads]);
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0

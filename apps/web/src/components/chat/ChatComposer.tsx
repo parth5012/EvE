@@ -379,6 +379,7 @@ import {
 } from "./preparingComposerImages";
 import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { ComposerControlsBar } from "./ComposerControlsBar";
+import { ComposerPromptTemplates } from "./ComposerPromptTemplates";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
@@ -5030,6 +5031,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             <ComposerPromptLengthValidation
               message={providerInputSubmissionError?.message ?? composerSubmissionError}
             />
+
+            {isComposerCollapsedMobile ? null : (
+              <ComposerPromptTemplates
+                onInsert={(text) => {
+                  insertComposerTextAtEnd(text, { ensureLeadingBoundary: true });
+                }}
+              />
+            )}
 
             {isComposerCollapsedMobile &&
             speechInput.state.phase === "idle" &&
