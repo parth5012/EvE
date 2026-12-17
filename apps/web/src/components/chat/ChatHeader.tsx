@@ -56,6 +56,7 @@ import { GuestShareIndicator } from "./GuestShareControls";
 import { ScreenshotExportHeaderButton } from "./ThreadScreenshotExport";
 // [t3code-bubble-screenshot:end]
 import { DioModeShelf } from "./DioModeShelf";
+import { ThreadRecapButton } from "./ThreadRecap";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 interface ChatHeaderProps {
@@ -494,6 +495,9 @@ export const ChatHeader = memo(function ChatHeader({
       {/* [t3code-bubble-screenshot:end] */}
       {isServerThread ? (
         <DioModeShelf threadKey={`${activeThreadEnvironmentId}:${activeThreadId}`} />
+      ) : null}
+      {isServerThread ? (
+        <ThreadRecapButton threadRef={activeThreadRef} title={activeThreadTitle} />
       ) : null}
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
     </div>
