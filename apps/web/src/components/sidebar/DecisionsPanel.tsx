@@ -254,13 +254,29 @@ const DecisionBody = memo(function DecisionBody(props: {
   );
   const approval = pending?.approvals[0] ?? null;
   const request = pending?.userInputs[0] ?? null;
+  const remaining =
+    (pending?.approvals.length ?? 0) + (pending?.userInputs.length ?? 0) - (approval || request ? 1 : 0);
+  const remainingNote =
+    remaining > 0 ? (
+      <p className="text-[10px] text-muted-foreground">
+        {remaining} more request{remaining === 1 ? "" : "s"} in this thread after this one
+      </p>
+    ) : null;
   if (approval !== null) {
     return (
-      <ApprovalDecision thread={thread} approval={approval} onResolved={props.onResolved} />
+      <div className="flex flex-col gap-2">
+        <ApprovalDecision thread={thread} approval={approval} onResolved={props.onResolved} />
+        {remainingNote}
+      </div>
     );
   }
   if (request !== null) {
-    return <QuestionDecision thread={thread} request={request} onResolved={props.onResolved} />;
+    return (
+      <div className="flex flex-col gap-2">
+        <QuestionDecision thread={thread} request={request} onResolved={props.onResolved} />
+        {remainingNote}
+      </div>
+    );
   }
   return (
     <div className="flex flex-col gap-2 text-xs text-muted-foreground">
@@ -285,10 +301,12 @@ function DecisionFlashcards(props: {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") props.onClose();
+      else if (event.key === "ArrowRight") setIndex((value) => Math.min(count - 1, value + 1));
+      else if (event.key === "ArrowLeft") setIndex((value) => Math.max(0, value - 1));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [props]);
+  }, [count, props]);
 
   if (count === 0) return null;
   const current = props.threads[Math.min(index, count - 1)];
@@ -316,6 +334,18 @@ function DecisionFlashcards(props: {
           >
             <XIcon aria-hidden className="size-3.5" />
           </button>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={count}
+          aria-valuenow={Math.min(index + 1, count)}
+          className="h-0.5 w-full bg-border/60"
+        >
+          <div
+            className="h-full bg-foreground/50 transition-[width] duration-200"
+            style={{ width: `${(Math.min(index + 1, count) / count) * 100}%` }}
+          />
         </div>
         <div className="min-h-40 px-4 py-3">
           <DecisionBody
@@ -347,8 +377,15 @@ function DecisionFlashcards(props: {
           >
             <ChevronRightIcon aria-hidden className="size-4" />
           </button>
+          <button
+            type="button"
+            onClick={() => setIndex((value) => Math.min(count - 1, value + 1))}
+            className="rounded px-1.5 py-1 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            Skip
+          </button>
           <span className="ml-auto text-[10px] text-muted-foreground">
-            Answers go straight to the agent's session
+            ← → move · answers go to the session
           </span>
         </div>
       </div>
@@ -414,6 +451,9 @@ export function DecisionsPanel() {
                 />
               )}
               <span className="min-w-0 flex-1 truncate">{thread.title}</span>
+              <span className="shrink-0 rounded border border-border/70 px-0.5 text-[9px] text-muted-foreground">
+                {thread.hasPendingApprovals ? "Approval" : "Question"}
+              </span>
             </button>
           ))}
           {attention.length > 4 ? (
