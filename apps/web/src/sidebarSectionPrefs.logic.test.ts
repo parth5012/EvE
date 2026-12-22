@@ -4,9 +4,10 @@ import { parseHiddenSections } from "./sidebarSectionPrefs.logic";
 
 describe("parseHiddenSections", () => {
   it("keeps only known sections", () => {
-    expect(parseHiddenSections('["working","bogus","snoozed",2]')).toEqual([
+    expect(parseHiddenSections('["working","bogus","snoozed","settled",2]')).toEqual([
       "working",
       "snoozed",
+      "settled",
     ]);
   });
 

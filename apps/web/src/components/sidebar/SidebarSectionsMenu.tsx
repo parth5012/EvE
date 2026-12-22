@@ -9,6 +9,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 const LABELS: Record<HideableSidebarSection, string> = {
   working: "Working",
   snoozed: "Snoozed",
+  settled: "Settled",
 };
 
 /** Lets a person hide the Working or Snoozed shelf from the sidebar entirely. */
