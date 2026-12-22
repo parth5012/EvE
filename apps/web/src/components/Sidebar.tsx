@@ -17,6 +17,8 @@ import {
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
 import { DecisionsPanel } from "./sidebar/DecisionsPanel";
+import { SidebarSectionsMenu } from "./sidebar/SidebarSectionsMenu";
+import { useSidebarSectionPrefs } from "../sidebarSectionPrefs";
 import { PromptLibraryEditorDialog } from "./sidebar/PromptLibraryEditorDialog";
 import { PromptLibrarySettingsDialog } from "./sidebar/PromptLibrarySettingsDialog";
 import { PromptLibraryShelf } from "./sidebar/PromptLibraryShelf";
@@ -1081,6 +1083,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectIconFallbacksByKey,
   } = useSidebarLookups(excludedEnvironmentIds);
   const delegatedUnderParent = useDelegatedUnderParent();
+  const hiddenSidebarSections = useSidebarSectionPrefs((state) => state.hidden);
+  const workingShelfHidden = hiddenSidebarSections.includes("working");
+  const snoozedShelfHidden = hiddenSidebarSections.includes("snoozed");
   const router = useRouter();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const composerRef = useComposerHandleContext();
@@ -2794,11 +2799,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const activeRows = rowsOf(activeThreads, "active");
     items.push({ kind: "marker", marker: "active-placeholder" });
     items.push(...activeRows);
-    if (workingThreads.length > 0) {
+    if (workingThreads.length > 0 && !workingShelfHidden) {
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
     }
-    if (snoozedThreads.length > 0) {
+    if (snoozedThreads.length > 0 && !snoozedShelfHidden) {
       items.push({ kind: "marker", marker: "snoozed-header" });
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
     }
@@ -4159,6 +4164,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
+          <SidebarSectionsMenu />
           {showRecentSearches ? (
             <>
               <SidebarRecentSearches
