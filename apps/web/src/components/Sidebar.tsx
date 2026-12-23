@@ -16,6 +16,7 @@ import {
 } from "./chat/threadContextDrag";
 import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./customSnoozeDialogStore";
+import { BuildChangelogPanel } from "./BuildChangelogPanel";
 import { DecisionsPanel } from "./sidebar/DecisionsPanel";
 import { SidebarSectionsMenu } from "./sidebar/SidebarSectionsMenu";
 import { useSidebarSectionPrefs } from "../sidebarSectionPrefs";
@@ -4167,7 +4168,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
       >
         <SidebarGroup className="flex-1" role="presentation">
-          <SidebarSectionsMenu />
+          <div className="flex items-center justify-between px-1 pb-0.5">
+            <SidebarSectionsMenu />
+            <BuildChangelogPanel />
+          </div>
           {showRecentSearches ? (
             <>
               <SidebarRecentSearches

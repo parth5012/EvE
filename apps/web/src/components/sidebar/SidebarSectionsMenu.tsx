@@ -17,8 +17,7 @@ export function SidebarSectionsMenu() {
   const hidden = useSidebarSectionPrefs((state) => state.hidden);
   const toggle = useSidebarSectionPrefs((state) => state.toggle);
   return (
-    <div className="flex items-center px-1 pb-0.5">
-      <Popover>
+    <Popover>
         <PopoverTrigger
           render={
             <button
@@ -54,6 +53,5 @@ export function SidebarSectionsMenu() {
           ))}
         </PopoverPopup>
       </Popover>
-    </div>
   );
 }
