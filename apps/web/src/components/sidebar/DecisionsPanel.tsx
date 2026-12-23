@@ -27,7 +27,8 @@ import {
   ShieldQuestionIcon,
   XIcon,
 } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { Component, memo, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { partitionDecisionThreads } from "./decisionsPanel.logic";
@@ -286,6 +287,30 @@ const DecisionBody = memo(function DecisionBody(props: {
   );
 });
 
+/** A faulty decision must never take the sidebar down with it. */
+class DecisionErrorBoundary extends Component<
+  { readonly children: ReactNode },
+  { readonly error: Error | null }
+> {
+  override state: { readonly error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  override render() {
+    if (this.state.error !== null) {
+      return (
+        <div className="flex flex-col gap-1 text-xs">
+          <span className="font-medium text-destructive">This decision could not be shown.</span>
+          <span className="break-words text-muted-foreground">{this.state.error.message}</span>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function DecisionFlashcards(props: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly initialIndex: number;
@@ -313,7 +338,9 @@ function DecisionFlashcards(props: {
   if (current === undefined) return null;
   const kind = current.hasPendingApprovals ? "Approval" : "Question";
 
-  return (
+  // Portaled to the body: the sidebar's own stacking and clipping cannot
+  // swallow the deck.
+  return createPortal(
     <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4">
       <div className="w-[34rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover shadow-2xl">
         <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
@@ -348,15 +375,17 @@ function DecisionFlashcards(props: {
           />
         </div>
         <div className="min-h-40 px-4 py-3">
-          <DecisionBody
-            key={`${current.environmentId}:${current.id}`}
-            thread={current}
-            onResolved={() => {
-              // The resolved thread leaves the list, so the same index already
-              // names the next decision; advancing would skip one.
-              if (index >= count - 1) props.onClose();
-            }}
-          />
+          <DecisionErrorBoundary>
+            <DecisionBody
+              key={`${current.environmentId}:${current.id}`}
+              thread={current}
+              onResolved={() => {
+                // The resolved thread leaves the list, so the same index already
+                // names the next decision; advancing would skip one.
+                if (index >= count - 1) props.onClose();
+              }}
+            />
+          </DecisionErrorBoundary>
         </div>
         <div className="flex items-center gap-1 border-t border-border/60 px-3 py-2">
           <button
@@ -389,7 +418,8 @@ function DecisionFlashcards(props: {
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
