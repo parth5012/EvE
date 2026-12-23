@@ -1305,7 +1305,7 @@ export default function ChatView(props: ChatViewProps) {
       serverProjection?.providerTurns.find(
         (turn) => turn.tokenUsage === activeThreadLiveTokenUsage,
       ),
-      serverVisibleTurnItems,
+      serverConversationRows,
     ),
     latestTurnTotals(serverProjection?.providerTurns ?? [], activeProviderThread?.id),
   );
