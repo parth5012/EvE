@@ -6,7 +6,7 @@ import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 /** How a child thread's face reads: waiting on the user, at work, or done. */
 export type SubagentFaceStatus = "attention" | "working" | "finished";

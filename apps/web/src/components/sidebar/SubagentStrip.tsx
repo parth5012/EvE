@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { cn } from "~/lib/utils";
 import { subagentFaces, type SubagentFaceStatus } from "./subagentGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
