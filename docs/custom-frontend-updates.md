@@ -110,3 +110,11 @@ automatically. The previous build is kept, so nothing breaks.
   python3 -m http.server 8100 --bind 0.0.0.0 --directory /home/parth/projects/t3code-frontend-release
   ```
 - Pairing a new client against the local T3 server still needs `t3 pair`.
+- On Windows and Linux desktop builds, the custom traffic lights are shown
+  only when the desktop bridge is present and reports a non-macOS platform.
+  The red dot closes the window and the green dot enters full screen.
+  The yellow dot minimizes only when the bridge exposes `minimizeWindow`;
+  otherwise it stays visible as disabled and shows an explanatory tooltip.
+  Without desktop shell changes, the native Windows and Linux titlebar
+  controls also stay visible at the top right. Custom traffic lights and
+  their 90px left inset hide in native window fullscreen.

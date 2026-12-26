@@ -5,6 +5,7 @@ import "~/index.css";
 
 import { act, render, stubGlobal } from "../../test/render";
 import { SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "./ui/sidebar";
+import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { __setClientSettingsForTests } from "../hooks/useSettings";
 
 vi.mock(import("../state/server"), async (original) => {
@@ -151,4 +152,181 @@ it("leaves Pull requests on plain Escape, not on Shift+Escape or a dialog's Esca
 
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
+function desktopBridgeStub(overrides: Record<string, unknown> = {}) {
+  return {
+    getClientPlatform: () => "linux",
+    getWindowFullscreenState: () => false,
+    onWindowFullscreenStateChange: () => () => {},
+    onMenuAction: () => () => {},
+    ...overrides,
+  };
+}
+
+describe("custom traffic-light window controls", () => {
+  it("shows Sonora-style traffic lights with a left inset on a non-macOS desktop bridge", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    using _bridge = stubGlobal(
+      "desktopBridge",
+      desktopBridgeStub({ getClientPlatform: () => "win32" }),
+    );
+    await using screen = await render(
+      <AppSidebarLayout>
+        <div />
+      </AppSidebarLayout>,
+    );
+
+    const wrapper = screen.container.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!;
+    const lights = screen.container.querySelector<HTMLElement>("[data-traffic-lights]");
+    expect(lights).not.toBeNull();
+    expect(wrapper.style.getPropertyValue("--workspace-controls-left")).toBe("90px");
+    expect(lights!.getBoundingClientRect().left).toBeCloseTo(16, 1);
+
+    const buttons = [...lights!.querySelectorAll<HTMLButtonElement>("button")];
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Close window",
+      "Minimize window (unavailable)",
+      "Enter full screen",
+    ]);
+    expect(buttons[1]!.getAttribute("aria-disabled")).toBe("true");
+    expect(getComputedStyle(buttons[0]!).backgroundColor).toBe("rgb(255, 95, 87)");
+    expect(getComputedStyle(buttons[1]!).backgroundColor).toBe("rgb(254, 188, 46)");
+    expect(getComputedStyle(buttons[2]!).backgroundColor).toBe("rgb(40, 200, 64)");
+
+    const rects = buttons.map((button) => button.getBoundingClientRect());
+    for (const rect of rects) {
+      expect(rect.width).toBeCloseTo(12, 1);
+      expect(rect.height).toBeCloseTo(12, 1);
+    }
+    expect(rects[1]!.left - rects[0]!.right).toBeCloseTo(8, 1);
+    expect(rects[2]!.left - rects[1]!.right).toBeCloseTo(8, 1);
+
+    const glyph = buttons[0]!.querySelector("svg")!;
+    expect(glyph.getBoundingClientRect().width).toBeCloseTo(7, 1);
+    const hiddenColor = getComputedStyle(glyph).color;
+    expect(hiddenColor).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.hover(buttons[0]!);
+    await vi.waitFor(() => expect(getComputedStyle(glyph).color).not.toBe(hiddenColor));
+  });
+
+  it("keeps custom traffic lights off in browsers and on a darwin desktop bridge", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    {
+      await using browser = await render(
+        <AppSidebarLayout>
+          <div />
+        </AppSidebarLayout>,
+      );
+      expect(browser.container.querySelector("[data-traffic-lights]")).toBeNull();
+      expect(
+        browser.container
+          .querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!
+          .style.getPropertyValue("--workspace-controls-left"),
+      ).toBe("");
+    }
+
+    using _bridge = stubGlobal(
+      "desktopBridge",
+      desktopBridgeStub({ getClientPlatform: () => "darwin" }),
+    );
+    await using mac = await render(
+      <AppSidebarLayout>
+        <div />
+      </AppSidebarLayout>,
+    );
+    expect(mac.container.querySelector("[data-traffic-lights]")).toBeNull();
+    expect(
+      mac.container
+        .querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!
+        .style.getPropertyValue("--workspace-controls-left"),
+    ).toBe("var(--desktop-window-controls-inset, 90px)");
+  });
+
+  it("closes the window, enters full screen and explains unavailable minimize", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    using _bridge = stubGlobal("desktopBridge", desktopBridgeStub());
+    using closeSpy = vi.spyOn(window, "close").mockImplementation(() => {});
+    using fullscreenSpy = vi
+      .spyOn(document.documentElement, "requestFullscreen")
+      .mockResolvedValue(undefined);
+    await using screen = await render(
+      <SharedTooltipProvider>
+        <AppSidebarLayout>
+          <div />
+        </AppSidebarLayout>
+      </SharedTooltipProvider>,
+    );
+
+    const minimize = screen.getByRole("button", { name: "Minimize window (unavailable)" });
+    await userEvent.hover(minimize);
+    await expect.element(page.getByText("Minimize window (unavailable)")).toBeVisible();
+    minimize.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(minimize.element().getAttribute("aria-disabled")).toBe("true");
+    expect(closeSpy).not.toHaveBeenCalled();
+    expect(fullscreenSpy).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Close window" }));
+    expect(closeSpy).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole("button", { name: "Enter full screen" }));
+    expect(fullscreenSpy).toHaveBeenCalledOnce();
+    expect(fullscreenSpy.mock.instances[0]).toBe(document.documentElement);
+  });
+
+  it("calls the desktop bridge minimize method when it is available", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Win32");
+    const minimizeWindow = vi.fn(async () => undefined);
+    using _bridge = stubGlobal(
+      "desktopBridge",
+      desktopBridgeStub({ minimizeWindow }),
+    );
+    await using screen = await render(
+      <AppSidebarLayout>
+        <div />
+      </AppSidebarLayout>,
+    );
+
+    const minimize = screen.getByRole("button", { name: "Minimize window" });
+    expect(minimize.element().getAttribute("aria-disabled")).toBeNull();
+    await userEvent.click(minimize);
+    await vi.waitFor(() => expect(minimizeWindow).toHaveBeenCalledOnce());
+  });
+
+  it("hides custom traffic lights in native fullscreen and restores the inset after exit", async () => {
+    await page.viewport(1280, 800);
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+    let setFullscreen!: (fullscreen: boolean) => void;
+    using _bridge = stubGlobal(
+      "desktopBridge",
+      desktopBridgeStub({
+        onWindowFullscreenStateChange: (listener: (fullscreen: boolean) => void) => {
+          setFullscreen = listener;
+          return () => {};
+        },
+      }),
+    );
+    await using screen = await render(
+      <AppSidebarLayout>
+        <div />
+      </AppSidebarLayout>,
+    );
+
+    const wrapper = screen.container.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]')!;
+    expect(screen.container.querySelector("[data-traffic-lights]")).not.toBeNull();
+    expect(wrapper.style.getPropertyValue("--workspace-controls-left")).toBe("90px");
+
+    await act(() => setFullscreen(true));
+    expect(screen.container.querySelector("[data-traffic-lights]")).toBeNull();
+    expect(wrapper.hasAttribute("data-window-fullscreen")).toBe(true);
+    expect(wrapper.style.getPropertyValue("--workspace-controls-left")).toBe("");
+
+    await act(() => setFullscreen(false));
+    expect(screen.container.querySelector("[data-traffic-lights]")).not.toBeNull();
+    expect(wrapper.hasAttribute("data-window-fullscreen")).toBe(false);
+    expect(wrapper.style.getPropertyValue("--workspace-controls-left")).toBe("90px");
+  });
 });

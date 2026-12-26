@@ -33,7 +33,7 @@ import { isModelPickerOpen } from "../modelPickerVisibility";
 import { navigateHistory } from "../navigationHistory";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
-import { cn, isMacPlatform } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { readPagePanelRef } from "../state/pagePanel";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { useClientSettings, useEnvironmentIdentificationMode } from "../hooks/useSettings";
@@ -73,9 +73,15 @@ import {
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
+import {
+  desktopBridgePlatform,
+  isMacDesktopPlatform,
+  TrafficLightControls,
+} from "./TrafficLightControls";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
+const CUSTOM_TRAFFIC_LIGHTS_LEFT_INSET = "90px";
 
 function subscribeToViewportWidth(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
@@ -89,15 +95,16 @@ function readViewportWidth(): number {
 // Cache the synchronous fullscreen IPC read until subscription.
 let windowFullscreenSnapshot: boolean | null = null;
 
-function macosDesktopBridge() {
-  if (!isMacPlatform(navigator.platform)) return null;
+function desktopBridge() {
+  if (typeof window === "undefined") return null;
   return window.desktopBridge ?? null;
 }
 
 function subscribeToWindowFullscreen(onChange: () => void): () => void {
-  const bridge = macosDesktopBridge();
+  const bridge = desktopBridge();
   if (
-    typeof bridge?.getWindowFullscreenState !== "function" ||
+    !bridge ||
+    typeof bridge.getWindowFullscreenState !== "function" ||
     typeof bridge.onWindowFullscreenStateChange !== "function"
   ) {
     return () => {};
@@ -116,9 +123,11 @@ function subscribeToWindowFullscreen(onChange: () => void): () => void {
 
 function readWindowFullscreen(): boolean {
   if (windowFullscreenSnapshot === null) {
-    const getWindowFullscreenState = macosDesktopBridge()?.getWindowFullscreenState;
+    const bridge = desktopBridge();
     windowFullscreenSnapshot =
-      typeof getWindowFullscreenState === "function" ? getWindowFullscreenState() : false;
+      bridge && typeof bridge.getWindowFullscreenState === "function"
+        ? bridge.getWindowFullscreenState()
+        : false;
   }
   return windowFullscreenSnapshot;
 }
@@ -485,7 +494,10 @@ export function AppSidebarLayout({
   // Zen's edge reveal is a sidebar slide, so keep its transition on even when a
   // route change would otherwise suppress panel animations.
   const zenModeEnabled = useZenModeStore((state) => state.enabled);
-  const isMacosDesktop = macosDesktopBridge() !== null;
+  const bridge = desktopBridge();
+  const isMacosDesktop =
+    bridge !== null && isMacDesktopPlatform(desktopBridgePlatform(bridge));
+  const usesCustomTrafficLights = bridge !== null && !isMacosDesktop;
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
   // A clamped drag may not change width, so viewport changes need a separate subscription.
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
@@ -505,9 +517,14 @@ export function AppSidebarLayout({
     subscribeToWindowFullscreen,
     readWindowFullscreen,
   );
+  const windowControlsInset = isMacosDesktop
+    ? MACOS_TRAFFIC_LIGHTS_LEFT_INSET
+    : usesCustomTrafficLights
+      ? CUSTOM_TRAFFIC_LIGHTS_LEFT_INSET
+      : null;
   const windowControlsInsetStyle = (
-    isMacosDesktop && !isWindowFullscreen
-      ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
+    windowControlsInset !== null && !isWindowFullscreen
+      ? { "--workspace-controls-left": windowControlsInset }
       : {}
   ) as CSSProperties;
   const sidebarProviderStyle = {
@@ -564,6 +581,9 @@ export function AppSidebarLayout({
         <BackgroundThreadAnnouncer />
         <MissionControl />
         <SidebarControl showSidebar={showSidebar} />
+        {usesCustomTrafficLights && bridge !== null && !isWindowFullscreen ? (
+          <TrafficLightControls bridge={bridge} />
+        ) : null}
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>
     </PanelAnimationSuppressionProvider>
