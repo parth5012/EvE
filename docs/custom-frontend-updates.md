@@ -20,7 +20,7 @@ spot a failed release, and how to ship a manual change.
 | Laptop task | `T3FrontendUpdateInterval`, every 4 hours | Runs the updater |
 | Laptop install | `D:\t3-custom-frontend\dist` | What T3 loads; `version.json` beside it records the deployed SHA |
 
-The fork is https://github.com/parth5012/EvE, branch `feat/custom-frontend`.
+The fork is https://github.com/parth5012/EvE, branch `custom`.
 
 ## Automatic flow
 
@@ -66,7 +66,7 @@ automatically. The previous build is kept, so nothing breaks.
 2. Verify and push:
    ```bash
    vp run typecheck   # in apps/web, or pnpm exec tsc
-   git push fork HEAD:refs/heads/feat/custom-frontend
+   git push --force-with-lease fork HEAD:refs/heads/custom
    ```
 3. Rebuild and publish:
    ```bash
@@ -81,7 +81,7 @@ automatically. The previous build is kept, so nothing breaks.
 2. Verify: `apps/web` typecheck, targeted `vp test run ...`, `vp build`.
 3. Commit and push to the fork:
    ```bash
-   git push fork HEAD:refs/heads/feat/custom-frontend
+   git push fork HEAD:refs/heads/custom
    ```
 4. `scripts/update-custom-frontend.sh --force` (same T3 tag is rebuilt).
 5. Update the laptop: run `D:\t3-frontend-update\update.ps1` in a delegated
