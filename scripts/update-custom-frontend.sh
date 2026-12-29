@@ -20,6 +20,58 @@ FORCE="${1:-}"
 
 log() { printf '%s %s\n' "$(date -Iseconds)" "$*"; }
 
+# Read a single key from a dotenv file without sourcing arbitrary shell code.
+read_env_key() {
+  local file="$1" key="$2"
+  [ -f "$file" ] || return 1
+  local line
+  line="$(grep -E "^${key}=" "$file" 2>/dev/null | head -n 1 || true)"
+  [ -n "$line" ] || return 1
+  line="${line#${key}=}"
+  line="${line%\"}"
+  line="${line#\"}"
+  line="${line%\'}"
+  line="${line#\'}"
+  printf '%s' "$line"
+}
+
+notify_failure() {
+  local msg="$1"
+  local sent=0
+  local slack_channel="${T3_CONFLICT_SLACK_CHANNEL:-C0C23QH0EF6}"
+  local slack_token=""
+  slack_token="$(read_env_key "${HERMES_ENV:-$HOME/.hermes/.env}" "SLACK_BOT_TOKEN" || true)"
+  if [ -n "$slack_token" ] && command -v curl >/dev/null 2>&1; then
+    local payload
+    payload="$(python3 -c 'import json,sys; print(json.dumps({"channel":sys.argv[1],"text":sys.argv[2]}))' "$slack_channel" "$msg" 2>/dev/null || true)"
+    if [ -n "$payload" ] && curl -sf --max-time 15 -X POST "https://slack.com/api/chat.postMessage" \
+      -H "Authorization: Bearer $slack_token" \
+      -H "Content-Type: application/json" \
+      -d "$payload" | grep -q '"ok":true'; then
+      log "sent failure notification to Slack $slack_channel"
+      sent=1
+    else
+      log "Slack failure notification failed"
+    fi
+  fi
+  if [ "$sent" -eq 0 ] && command -v curl >/dev/null 2>&1; then
+    local discord_url=""
+    discord_url="$(read_env_key "${AIOS_ENV:-/home/parth/projects/AI-OS/.env}" "DISCORD_WEBHOOK_URL" || true)"
+    if [ -n "$discord_url" ]; then
+      local dpayload
+      dpayload="$(python3 -c 'import json,sys; print(json.dumps({"content":sys.argv[1]}))' "$msg" 2>/dev/null || true)"
+      if [ -n "$dpayload" ] && curl -sf --max-time 15 -X POST "$discord_url" \
+        -H "Content-Type: application/json" -d "$dpayload" >/dev/null; then
+        log "sent failure notification to Discord webhook"
+        sent=1
+      fi
+    fi
+  fi
+  if command -v notify-send >/dev/null 2>&1 && { [ -n "${DISPLAY:-}" ] || [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; }; then
+    notify-send "EvE custom frontend update failed" "$msg" >/dev/null 2>&1 || true
+  fi
+}
+
 # A machine-readable outcome next to the published build, so a failed rebase is
 # visible without reading the automation's logs.
 record() {
@@ -53,6 +105,7 @@ To fix:
 
 This file is removed when a release succeeds.
 EOF
+  notify_failure "EvE nightly rebase conflicted onto ${TAG}; keeping previous build. See ${CONFLICT_MARKER}."
 }
 
 ensure_server() {
@@ -128,10 +181,18 @@ fi
 write_changelog
 
 log "building $TAG"
-timeout 3600 pnpm install --frozen-lockfile
+if ! timeout 3600 pnpm install --frozen-lockfile; then
+  record install-failed "$TAG"
+  notify_failure "EvE nightly pnpm install failed for ${TAG}; keeping previous build."
+  exit 1
+fi
 cd apps/web
 # A busy machine (another worktree building in parallel) can stretch this well past 15 minutes.
-timeout 7200 ../../node_modules/.bin/vp build
+if ! timeout 7200 ../../node_modules/.bin/vp build; then
+  record build-failed "$TAG"
+  notify_failure "EvE nightly web build failed for ${TAG}; keeping previous build."
+  exit 1
+fi
 find dist -name '*.map' -delete
 
 mkdir -p "$SERVE_DIR"
