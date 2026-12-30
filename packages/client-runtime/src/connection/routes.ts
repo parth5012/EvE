@@ -283,11 +283,10 @@ export function addressLabelText(
         : "Tailscale";
     case "vpn":
       return "VPN";
-    case "public":
-      return (
-        (httpBaseUrl === null ? null : (parseUrl(httpBaseUrl)?.hostname ?? null)) ??
-        resolve(msg("Remote link"))
-      );
+    case "public": {
+      const hostname = httpBaseUrl ? parseUrl(httpBaseUrl)?.hostname : null;
+      return hostname ?? resolve(msg("Remote link"));
+    }
   }
 }
 
