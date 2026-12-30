@@ -412,6 +412,7 @@
   ],
   "9438f05ee269d191": "Recusado",
   "d507ee6caf81d7fd": "Fechado",
+  "d8bb2665ca5ebee9": "Slop",
   "127f416f5b8ac336": "O macOS pode incluir os agentes locais e suas ferramentas no uso de memória do T3 Code.",
   "0720c6a62e83b5b4": [
     "Os agentes locais e suas ferramentas usam cerca de ",
@@ -1038,6 +1039,7 @@
     ],
     "."
   ],
+  "e7431ee50141e23a": "Select All projects to change",
   "6e0ac92f285866e9": [
     "Indisponível neste servidor: ",
     [
@@ -5857,6 +5859,8 @@
   "01072a167f10eb08": "Compactando…",
   "cd7b04b6cf312a8e": "Compactado automaticamente antes de o cache expirar",
   "29996e99c60908c9": "Contexto compactado antes do envio",
+  "0e943684150dec45": "Coming soon",
+  "693ea2b78c273b2a": "Installed",
   "b4dc01021faf4127": "Vincule este ambiente ao T3 Connect para ter uma URL pública.",
   "c197c95f5ed66584": "Só este computador pode acessar este endereço. Vincule o T3 Connect para ter uma URL pública.",
   "656bc2938fa43ab7": "Funciona onde o endereço deste ambiente for acessível, por exemplo pelo Tailscale ou pelo seu próprio proxy. Vincule o T3 Connect para ter uma URL pública.",
@@ -6375,6 +6379,9 @@
   "41fc7348cf720a15": "Reconectando...",
   "3f7a4f552eb9ee75": "Conectado",
   "3cfa4620b84de811": "Cliente não compatível",
+  "cecfa113874fcc15": "Available · Relay online",
+  "239a8083dfb963d2": "Not on this device",
+  "f2435b5aff67d882": "Relay is offline.",
   "783fe8721ae775b4": [
     "Falha na conexão. Motivo: ",
     [
@@ -6384,6 +6391,8 @@
   "9dbe8b76006179c9": "Falha na conexão",
   "d6cc08524015978e": "Aguardando aprovação",
   "1519e7e4a83d00bb": "Falha ao conectar. Reconectando...",
+  "0252bf89fc49c890": "Off",
+  "8429b8325dd012e1": "Can't connect · trying again",
   "279a88b41264b2ee": "As preferências de roteamento de pull requests não estão disponíveis neste cliente.",
   "6321741d2a855181": "Este ambiente não tem um endpoint de conexão salvo.",
   "d1e6755c9ba29266": [
@@ -6920,6 +6929,7 @@
   "1cc3606699b32265": "Não foi possível criar a prova de autorização da solicitação ao ambiente.",
   "80f2e896f90df81a": "O ambiente não está conectado.",
   "e284e166130fb6fb": "Escolha pelo menos um ambiente.",
+  "e56ad0fd25259308": "Server",
   "b99d23b1147d1483": "Não há um serviço de autorização do relay disponível para a solicitação ao ambiente.",
   "4e2c7d3a46bfc1a4": "Não foi possível autorizar a solicitação ao ambiente.",
   "a38602a0ece3f34d": "O ambiente rejeitou a autorização da sessão renovada.",
@@ -16335,6 +16345,7 @@
     ],
     ". A seleção anterior foi mantida nesses ambientes."
   ],
+  "20a81e67862a0c7b": "Title instructions",
   "5ddd22b70b76ed3e": "Abrir no painel lateral",
   "8d739f39efade9eb": [
     "Não foi possível copiar. Digite ",
@@ -16944,6 +16955,21 @@
       "environments"
     ]
   ],
+  "7dd7ebedf9658ef7": "Connected on this device",
+  "1825aab22014131b": [
+    "Connected through ",
+    [
+      "route"
+    ]
+  ],
+  "936b3b33d7e0c544": [
+    "Can't connect · trying again in ",
+    [
+      "seconds"
+    ],
+    " s"
+  ],
+  "9f8126f4ba0d14c7": "Not used",
   "aaef714545c093db": "Inicializando o repositório",
   "19002185afc9bed1": "Publicando o repositório",
   "a77f3a8c8a54e566": "Preparando a thread do pull request",
@@ -18041,6 +18067,19 @@
     ],
     " é convidado"
   ],
+  "9c8ace2d70d93be6": [
+    [
+      "variable"
+    ],
+    " is set on the server and overrides this choice."
+  ],
+  "db250ece72d9837f": [
+    "The chosen login is signed out, so the active ",
+    [
+      "cli"
+    ],
+    " login is used."
+  ],
   "012e3236dca5e881": "Link de convidado ativo",
   "46215f972e430c49": "Convidado",
   "360366a33f235a20": [
@@ -19025,7 +19064,6 @@
   "0a390286be34ef82": "Salvando",
   "aa48b4d278b7fae5": "Editando no editor de mensagens",
   "49414ffb9aed57ab": "Remover da fila",
-  "de5c52c3f47ff209": "Enviado pelo T3 Code",
   "7635dd64bbbe10ec": "Abrir automação",
   "6f0e108a57a89d78": "Pull requests indisponíveis",
   "41a63028636d3638": "Atualize o servidor do T3 Code deste ambiente para navegar pelos pull requests.",
@@ -20528,7 +20566,6 @@
   ],
   "173bb3a942561a0e": "Nova sessão",
   "1ab7245a1a413ac2": "Contexto mesclado de volta. Sua próxima mensagem vai incluí-lo.",
-  "e068ab7312d3a55a": "Transferência de contexto pendente",
   "50f167ba2a9765f4": "Transferência de contexto",
   "37c5c772522019f5": [
     "Thread criada · ",
@@ -21764,6 +21801,7 @@
   "15d0b952ce2b6cf7": "Gerenciar túneis",
   "2851d4a61427a90d": "Seus túneis acabaram (eles custam dinheiro para nós).",
   "923433741e1c10a2": "Conectado",
+  "0b0f57c90ecf9e63": "Credential rejected",
   "55deb73d09aefc3a": "Aguardando aprovação…",
   "54749e4dbf685fcb": "Reconectando…",
   "98d972592024c01a": "Não foi possível abrir o link",
@@ -23414,6 +23452,22 @@
   ],
   "8997cba2abc2b94f": "Só os apps que você aprovar podem usá-lo. Você pode desativá-lo nas Configurações.",
   "e0ba31a8b02bd1a8": "Ativar",
+  "10213058d2bbcf19": "Copy MCP URL",
+  "6f84ddbca3a40eed": "Copy diagnostics",
+  "c58aa238eb28e2e4": "Remove from this device",
+  "caff9e960d27a0aa": [
+    "Managed by ",
+    [
+      "organization"
+    ]
+  ],
+  "513d89bb3dc1272b": [
+    "Get help from ",
+    [
+      "organization"
+    ]
+  ],
+  "6b6453201faee1da": "Can't be updated from here",
   "92fb7ae87f357ba8": "Gerenciar túneis",
   "f035d15b725e7af5": "Quando o app abrir a página de login, escolha o que ele pode fazer e aprove com sua conta do T3 Connect.",
   "815797a8ec35954c": [
@@ -23557,6 +23611,7 @@
   "e5d6452f7cc33d19": "Salvar imagem",
   "aaa8d2ef5b9ce1ab": "Salvar vídeo",
   "3fc4fa1f4a620f24": "Copiar imagem",
+  "7c47ae41ef58ede0": "Copy video frame",
   "c93735cce1552446": "Não foi possível copiar o caminho completo",
   "5d487cad716be4b0": "Não foi possível copiar o caminho relativo",
   "f689ede1f84bc14f": "Não foi possível copiar a URL",
@@ -23564,6 +23619,7 @@
   "5d9ec13a4496fad2": "Não foi possível salvar a imagem",
   "adf5b34fa8c2558e": "Não foi possível salvar o vídeo",
   "2bf54d619b02857b": "Não foi possível copiar a imagem",
+  "5b3a4435a203a555": "Could not copy video frame",
   "8e895f4bf587d789": "Não foi possível concluir a ação de mídia",
   "48bc18e9f974edac": "A API da área de transferência não está disponível ao copiar o caminho do arquivo.",
   "368555ae3a707e23": "Falha ao copiar o caminho do arquivo para a área de transferência.",
@@ -28507,6 +28563,9 @@
   "7c5eb60743d53f71": "Negar",
   "4de11659532e840c": "Falhou",
   "1bd6cbce8aeaade3": "Não verificado",
+  "33568e1ec527ca9b": "Restarting and reconnecting…",
+  "b87311431b699e09": "Installing update…",
+  "2afa39d723d2310b": "Downloading update…",
   "7c40c7c6662797ee": "A API da área de transferência não está disponível ao copiar o diagnóstico da conexão.",
   "933e1fd1e99baa07": "Falha ao copiar o diagnóstico da conexão para a área de transferência.",
   "60c0e3f0470094ed": "tentando novamente",
@@ -28654,6 +28713,9 @@
       "version"
     ]
   ],
+  "7d82ef78877d13cc": "The last try failed",
+  "8970e5abf453eb43": "The desktop app on this machine closes and relaunches to update.",
+  "8333c0f3842c63a9": "Restarts T3 Code. Running threads may be interrupted.",
   "8989a7161d9ee018": "Permite que outros dispositivos abram os servidores locais desta máquina: abas do navegador carregadas no dispositivo, Abrir neste dispositivo e encaminhamento de portas. Desativado: as abas do navegador são transmitidas desta máquina.",
   "5eb790ca0f90e09a": "Permitir o túnel de pré-visualização",
   "320abbac2c297ca3": "Ativar o acesso à rede?",
@@ -28983,6 +29045,59 @@
   "b29f24537a1881ef": "Fontes de dispositivos",
   "9c72ac25f8113732": "Disponível",
   "9cc5b1693651040e": "Indisponível",
+  "a61bfb1d0cb752e3": [
+    "Connected as ",
+    [
+      "account"
+    ]
+  ],
+  "8a5d555e3af13dd3": [
+    "Mixed · connected on ",
+    [
+      "environment"
+    ]
+  ],
+  "2e62b451b5a37d4a": [
+    "Mixed · not connected on ",
+    [
+      "environment"
+    ]
+  ],
+  "29da9c9ab2dbdeee": [
+    "Mixed · credential rejected on ",
+    [
+      "environment"
+    ]
+  ],
+  "7a6e8954f57e1303": [
+    "Mixed · not available on ",
+    [
+      "environment"
+    ]
+  ],
+  "49d1d39add4e2ca7": [
+    "Checking ",
+    [
+      "environment"
+    ],
+    "…"
+  ],
+  "57cdf8a072906efa": [
+    "Mixed · couldn't check ",
+    [
+      "environment"
+    ]
+  ],
+  "b6a3887f9f88accc": [
+    "Mixed · connected on ",
+    [
+      "count"
+    ],
+    " of ",
+    [
+      "total"
+    ]
+  ],
   "e8f6b55327ac71ed": [
     [
       "source"
@@ -29550,6 +29665,10 @@
   "34592a8c83a457e2": "Em espera",
   "ac1779e153e2402e": "Sem uso",
   "40f2237f3d34185f": "Login recusado",
+  "9f7959b0f74fd04c": "Ready",
+  "57a22d22bafcb893": "No answer",
+  "58781dc210c29b9b": "Pin",
+  "3627518da68c5083": "Unpin",
   "6cf4ef73b9286a55": [
     [
       "count",
@@ -29941,6 +30060,11 @@
       }
     ]
   ],
+  "f5416717675d12c3": "Linked",
+  "334e3eabe5154891": "This environment is no longer saved on this device.",
+  "7f5cfe1a85fac4f2": "Connect this environment to manage it.",
+  "3506f333d9e42368": "This connection does not have permission to manage the environment.",
+  "0cfed793dfcdcda3": "Linked environments are not available on this environment.",
   "fef2638aa5e797f4": "Mostrar erro completo",
   "66900542779613c5": [
     "\"",
@@ -29991,8 +30115,6 @@
   "82af8a0e0d14fc69": "URL de pesquisa personalizada",
   "31d7676b713825e4": "Use %s onde entram os termos de pesquisa.",
   "a34a786b38317a5a": "Informe uma URL http ou https que contenha %s. Até lá, as pesquisas usam o DuckDuckGo.",
-  "990d57f287b68a18": "Clicar em um link de pull request o abre no T3 Code. Desative para abrir links de pull request como qualquer outro link, no seu host git.",
-  "7db68e9926f245ec": "Redefinir \"Abrir pull requests no T3 Code\" para o padrão",
   "90aa1603550454ad": "Abrir pull requests no T3 Code",
   "62017ef7b25bf4cd": "Configurações de dispositivo não salvas em todos os ambientes",
   "1fa14cc049b3d8bc": [
@@ -30388,11 +30510,9 @@
   "163de303cac06994": "Na barra lateral, escolha “Adicionar ao grupo…” ou “Mover para o grupo…” (em “Organizar”, se aparecer). Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "2f50aa20dc2b1bf0": "Grupos de threads",
   "5e44213d3518a6cd": "beta grupo threads relacionadas barra lateral máquinas adicionar ao grupo mover para o grupo organizar por assunto tema projetos forks subagentes",
+  "e74365d6a749236e": "boring sidebar folder rows multiline branch pull request details",
   "d15c3375b72fa1de": "Mostra as threads das pastas em duas linhas: o título e, abaixo, os itens que você coloca no cartão de thread da barra lateral em Aparência.",
   "6601877529f4e924": "Linhas de pasta em duas linhas",
-  "ce10c93218c1a0df": "Tinge um grupo de threads e suas threads com a cor do ícone do grupo.",
-  "76d55f86413808ad": "Fundo com a cor do grupo",
-  "0fe6e693462795bc": "beta grupo threads tom cor fundo destaque barra lateral tint colour background",
   "50fa13919a50fc53": "Ao fechar a janela, o T3 Code continua em execução na bandeja do sistema, mantendo os agentes e as conexões remotas ativos. Abra ou encerre pelo ícone da bandeja.",
   "49bce89fbd863d75": "Continuar em execução na bandeja",
   "53d1365efb943e75": "Compartilhe uma thread com um convidado que a acompanha ao vivo no navegador e envia mensagens que você aprova. Entre no T3 Connect para usar links de convidado.",
@@ -30400,9 +30520,6 @@
   "1c1929d5704758d3": "Ambientes vinculados",
   "612cd1682e2c6ea7": "Execute workflows de várias etapas a partir de arquivos na pasta workflows da pasta T3 deste servidor. Abra-os pela paleta de comandos. Enquanto estiver desativado, nada dessa pasta é executado; as execuções aguardam até que seja ativado novamente.",
   "b43641ed4dc3539a": "Workflows",
-  "1740c3938dd7faa9": "Quantas execuções ignoradas cada workflow mantém no histórico. Execuções ignoradas mais antigas são excluídas; execuções que fizeram algo são sempre mantidas.",
-  "a8db80235fa5f820": "Redefinir execuções ignoradas mantidas para o padrão",
-  "b02798098387a77e": "Execuções ignoradas mantidas",
   "bb45f1f3e73b1a88": "Misto",
   "8c876bf61f962449": "Mostra uma próxima mensagem prevista no editor vazio após um turno, nos provedores que oferecem suporte. Tab a usa na web e no desktop, Espaço no celular. Cada uma é uma requisição extra em cache no seu plano. Threads abertas podem precisar ser reiniciadas para aplicar uma mudança.",
   "ab8c13ed56c1c28b": "Sugerir próximo prompt",
@@ -30411,6 +30528,7 @@
   "eaa192350a5a77de": "Checkout rápido de worktree",
   "770555c758a61386": "Exclui permanentemente chamadas de ferramenta e raciocínio quando um subagente fica 2 dias inativo ou outra thread fica 30 dias, e as entradas e saídas longas de ferramentas anteriores a uma compactação após 2 dias. Mensagens e respostas permanecem. Só é executado quando o banco de dados passa de 1 GiB.",
   "5d4bc25be26e6736": "Excluir chamadas de ferramenta antigas",
+  "55be8820dd368b5b": "Hide again",
   "438623164fe8ee89": "Estes recursos são EXPERIMENTAIS.",
   "4ce090096269a1dc": "O que está aqui pode parar de funcionar, mudar ou desaparecer a qualquer momento",
   "7263725d90c38e3d": "Ativar notificações",
@@ -31054,13 +31172,24 @@
   "7e4d1ce9725c2327": "Rastreie um repositório ou uma pasta em qualquer lugar da máquina deste projeto.",
   "477d4252dc7c3df4": "Caminho da pasta",
   "d00aa47a947923ee": "Carregando pastas…",
-  "a4203e75586b0b84": [
-    "Mais ",
+  "522bf49a1beaa703": [
     {
       "i": 1,
       "v": "v"
     },
-    ". Continue digitando para filtrar a lista."
+    " ",
+    {
+      "t": "Plural",
+      "i": 2,
+      "d": {
+        "b": {
+          "one": "more",
+          "other": "more"
+        },
+        "t": "p"
+      }
+    },
+    ". Keep typing to narrow the list."
   ],
   "f08b0edca3adb547": "Esta conexão não pode navegar por pastas. Informe um caminho absoluto.",
   "0aed6e958d5fffcd": "Não foi possível salvar a regra de agrupamento",
@@ -31929,8 +32058,17 @@
   ],
   "47707c446d5d4f6b": "Pular por enquanto",
   "b745d481a18e6108": "Desativado",
+  "c0c0088eed04bdaa": "Keep source control requests on this environment.",
   "66767f7dc1521327": "Ler PRs",
+  "ee277fa06d5b661e": "Share PR data with other enabled environments.",
   "37db37a785bc7fb1": "Ler e agir",
+  "50b9cb99643f1b8c": "Actions may use broader source control permissions than the original environment.",
+  "82df9f0ab72e3080": [
+    [
+      "count"
+    ],
+    " on"
+  ],
   "317762e783657573": [
     [
       "machines"
@@ -32853,6 +32991,50 @@
   "a8fad08ceff4e04f": "Tarefas desativadas continuam salvas, mas não são executadas.",
   "ac2bf5a209f469cb": "Salvo, digite para substituir",
   "baae238d32303934": "Não definido",
+  "e3e4e4e98806b070": "Enter a value.",
+  "2b2a670d42a82cb0": "Turned off",
+  "0dcc336eb6d2a321": "Couldn't verify",
+  "69a884e0636c4ba8": [
+    "Signed in as ",
+    [
+      "account"
+    ]
+  ],
+  "29e7d3a9c617a433": [
+    "Mixed · signed in on ",
+    [
+      "environment"
+    ]
+  ],
+  "946cb715a86c34dd": [
+    "Mixed · not signed in on ",
+    [
+      "environment"
+    ]
+  ],
+  "abdb9c15ec34be59": [
+    "Mixed · turned off on ",
+    [
+      "environment"
+    ]
+  ],
+  "1c65d18c199f142a": [
+    "Mixed · couldn't verify ",
+    [
+      "environment"
+    ]
+  ],
+  "48f84d1e9a268072": [
+    "Mixed · signed in on ",
+    [
+      "count"
+    ],
+    " of ",
+    [
+      "total"
+    ]
+  ],
+  "e093287cf174e3bb": "No permission to change it",
   "7b421fa00833aeca": "Informe um nome.",
   "ee817488b5716bc0": "Informe a conta do 1Password.",
   "75302d75e5939d6a": "Já existe um provedor de segredos com este nome.",
@@ -33110,6 +33292,7 @@
   "d37284be709c98cf": "Não foi possível instalar a atualização",
   "922783a6b2755f58": "A instalação falhou.",
   "3ef224a6d1edb064": "Não foi possível verificar atualizações",
+  "00c12f8344d62e35": "Managed",
   "0408f69f10dfe816": "Esta máquina não conseguiu consultar a versão mais recente. Pode haver uma mais nova.",
   "3bd99f4244a51051": "A verificação de atualizações falhou.",
   "a2574f8f3909bcee": "Baixar",
@@ -33393,7 +33576,7 @@
   "cbf6a6bbc17e75e1": "Mostra um aviso quando outra thread termina, falha ou precisa de uma resposta ou aprovação enquanto o app está em foco.",
   "83ca942c7163904f": "Combina repositórios correspondentes entre ambientes.",
   "609da998ca13521e": "Ordem dos projetos no seletor da barra lateral e na paleta de comandos.",
-  "b4c541137a76b351": "Agrupa as threads em andamento e em monitoramento em uma seção Trabalhando. Elas voltam ao topo da caixa de entrada quando precisam de você. A barra lateral sem graça do Labs não tem seção Trabalhando.",
+  "6bf140af465efa9f": "Fold working and monitoring threads into a Working section. They return to the top of the inbox when they need you. The boring sidebar has no Working section.",
   "e815f49e5abedcfd": "Pergunta antes de desafixar uma thread da seção de fixadas.",
   "41210f99adeeba78": "Exige um segundo clique para confirmar antes de arquivar uma thread.",
   "84f3d2cefc8d2a74": "Pergunta antes de excluir uma thread e o histórico dela.",
@@ -34186,6 +34369,8 @@
   "d15cc7522e8d9637": "Gerenciar no GitHub",
   "70a1cf200c5e035f": "Não autenticado",
   "4a9aafccd5a90045": "Status desconhecido",
+  "8c90379238e33099": "Available · Checking relay status...",
+  "55d3e5896e6959d2": "Available · Relay status unknown",
   "00d2c8feec6306fc": [
     "Alternar detalhes de ",
     [
@@ -34286,6 +34471,7 @@
       "host"
     ]
   ],
+  "cb1afbe8d2d7f549": "Saved",
   "e35363e1e444e3b5": [
     "Nenhum token salvo; o servidor usa ",
     [
@@ -34367,6 +34553,13 @@
   "4b3db949f2222922": "Redefinir as instruções dos guias de revisão para o padrão",
   "4d26c41ab19b17bb": "Instruções do guia de revisão",
   "e9ac4ff71923dfa0": "Mostre as interfaces de serviço antes das implementações. Pule os arquivos de teste, a menos que mudem o comportamento. Limite os resumos a duas frases.",
+  "9b0330fdb23be18a": [
+    "Model unavailable on ",
+    [
+      "environments"
+    ],
+    "."
+  ],
   "a1cdf339b1317c22": "Usa o template de pull request do repositório quando houver um.",
   "851cfdd5c0526192": "Redefinir os modelos de pull request para o padrão",
   "1bc708752a0c225c": "Seguir templates de pull request",
@@ -34454,8 +34647,35 @@
     "/ 30 s"
   ],
   "cabd8a3de13ec801": "Quaisquer arquivos locais",
+  "3a8efe91af5691da": "Includes ignored files, except node_modules.",
   "4d6851557ad60082": "Alterações sem commit",
+  "1076a32182269155": "Keeps edits and untracked files. Deletes ignored files, including .env.",
   "768b9a26068535b1": "Arquivos rastreados editados",
+  "57b6da999c6ba69d": "Deletes untracked and ignored files, including .env.",
+  "9a3b1725b04145eb": "Off",
+  "5558452323257b22": "Right away",
+  "69753ecd20aba656": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "After ",
+          [
+            "count"
+          ],
+          " day"
+        ],
+        "other": [
+          "After ",
+          [
+            "count"
+          ],
+          " days"
+        ]
+      }
+    ]
+  ],
   "80efb3b748eec039": [
     [
       "counts"
@@ -34726,9 +34946,6 @@
   ],
   "9e2be427e443b069": "Herdar",
   "d292627e33bc2cc2": "Personalizado",
-  "a899361f5deb3476": "Quaisquer arquivos locais",
-  "8c92f29a2b29adb5": "Alterações sem commit",
-  "deb572d6e83f3818": "Arquivos rastreados editados",
   "d359c0e820b71a1f": "Endpoint de traces",
   "e3c9ceb7fbf1f7e7": "Endpoint de métricas",
   "92331a279d905231": "Endpoint de logs",
@@ -35560,6 +35777,16 @@
     ]
   ],
   "101fae6e491fcc9e": "Acrescentado ao prompt de títulos de threads novos e regenerados.",
+  "679d363a6d7ea46a": "Base folder",
+  "eff7084a512aa140": [
+    "Add project starts in this folder. Leave empty to use ",
+    [
+      "path"
+    ],
+    "."
+  ],
+  "f40146e8bbf3761e": "None",
+  "3eb70b43b74b6b09": "Custom",
   "c8d5543577ecec87": "Redefinir as instruções de título da thread para o padrão",
   "4a1a459e284d0d3e": "Mantenha os títulos com poucas palavras. Comece pelo assunto principal.",
   "66029954dc3532cb": "Servidores MCP",
@@ -36597,8 +36824,7 @@
   "79cc709a153be9b7": "uso cota limite de taxa redefinir despertar recuperar continuar",
   "97159b8f9c3349a4": "uso cota limite de taxa redefinir recuperar continuar",
   "cac7d70a0cd22347": "ocultar agrupar em execução monitoramento threads caixa de entrada barra lateral prateleira",
-  "743dda5e37bdd614": "beta pastas projeto árvore barra lateral clássica",
-  "43eeee8c6cc810b8": "beta barra lateral sem graça pasta linhas várias linhas branch pull request detalhes",
+  "2db8b2975c00e338": "folders project tree classic sidebar",
   "87826b0c9c56666e": "ocultar chamadas de ferramentas comandos edições pesquisas registro de trabalho atividade chat silencioso zen só respostas finais",
   "c5fe746ec731243f": "acessibilidade a11y leitor de tela nvda jaws voiceover orca narrador fala anunciar ler em voz alta mensagens atividade etapas",
   "6a6e92b79568d715": "acessibilidade a11y leitor de tela nvda jaws voiceover orca narrador título da janela título da aba alt tab barra de tarefas status da thread ordem trabalhando aprovação",
@@ -36606,11 +36832,10 @@
   "7e11663d5385e332": "Threads compartilhadas",
   "7281db75fc850ed0": "link de convidado parar de compartilhar revogar encerrar acesso",
   "250a9fc4b7e8bbda": "beta workflow execuções duráveis automação etapas agendamento webhook pasta",
-  "ad9c3407cab83d7a": "workflow histórico retenção excluir antigas execuções ignoradas webhook history retention skipped runs",
   "ab8f35e31aabf233": "beta compactar compactação contexto janela de contexto resumir pausa codex claude pi opencode",
+  "8a659046b81efb3c": "fast worktree checkout clone apfs copy-on-write cache macos speed",
   "d2f2aa0fd4e21fc9": "tab complete autocompletar completar prever próximo prompt mensagem claude codex texto fantasma",
   "c6fcc247fc1ddb08": "Redefinir a sugestão do próximo prompt para o padrão",
-  "53893f6abff70b43": "beta rápido worktree checkout clonar apfs copy-on-write cache macos velocidade",
   "058e1fec997e39e2": "beta banco de dados tamanho disco armazenamento limpeza retenção ferramenta saída raciocínio",
   "7980d0b2268783f3": "enviar áudio do microfone ditado destino fala voz stt transcrição ambiente máquina consentimento privacidade nuvem OpenAI Grok OpenRouter",
   "3645943f4c91d7ff": "microfone entrada áudio dispositivo ordem prioridade preferido",
@@ -37285,6 +37510,30 @@
   "bf51e139bf7b5f36": "Não foi possível baixar a atualização",
   "f2b9f0ec0a0cdd88": "Não foi possível iniciar o download da atualização",
   "090e7070ddac5217": "Verificando atualizações…",
+  "29ae57a173db626e": "No newer version is available yet.",
+  "01debcd199cb3fbe": "This app needs a newer T3 Code there.",
+  "87f0262a354172ab": "A newer build of this version",
+  "b6ba202011db0af1": [
+    "Now on ",
+    [
+      "version"
+    ]
+  ],
+  "cc6d88f9820517a8": "Update the desktop app on this machine.",
+  "41b67c1c5549c994": [
+    "Update and restart ",
+    [
+      "product"
+    ],
+    " on this machine."
+  ],
+  "02e1dc929e434bfc": [
+    "Version ",
+    [
+      "version"
+    ],
+    " is available"
+  ],
   "8c7ca771b5379228": "Não foi possível atualizar tudo",
   "59872434619c8cae": [
     [
@@ -37500,6 +37749,81 @@
   "c7a96a282279387e": "atualize o T3 Code nessa máquina",
   "4a537961b4c9ed6d": "não conectado",
   "b65827a0bb2842d9": "precisa de atualização manual",
+  "d240222a428cc3e9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " machine can update"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " machines can update"
+        ]
+      }
+    ]
+  ],
+  "907b91a97e105bf0": [
+    "To ",
+    [
+      "version"
+    ]
+  ],
+  "a2e678c91d964003": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Updated ",
+          [
+            "count"
+          ],
+          " server."
+        ],
+        "other": [
+          "Updated ",
+          [
+            "count"
+          ],
+          " servers."
+        ]
+      }
+    ]
+  ],
+  "7801e3c6a59955a4": "Connected servers are up to date.",
+  "31f40adcb3ad78b5": [
+    [
+      "environment"
+    ],
+    " was not updated"
+  ],
+  "b1f6f1d936661710": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " server was not updated"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " servers were not updated"
+        ]
+      }
+    ]
+  ],
   "034c3b83bc55849a": [
     "no canal ",
     [
