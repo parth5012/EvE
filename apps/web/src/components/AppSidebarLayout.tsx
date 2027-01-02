@@ -46,6 +46,7 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentsSwitcher } from "./RecentsSwitcher";
 import { ZenModeController } from "./ZenModeController";
+import { AmbientStatusTheme } from "./AmbientStatusTheme";
 import { useZenModeStore } from "../zenModeStore";
 import { MissionControl } from "./MissionControl";
 import ThreadSidebar from "./Sidebar";
@@ -580,6 +581,7 @@ export function AppSidebarLayout({
         <RecentsSwitcher />
         <BackgroundThreadAnnouncer />
         <MissionControl />
+        <AmbientStatusTheme />
         <SidebarControl showSidebar={showSidebar} />
         {usesCustomTrafficLights && bridge !== null && !isWindowFullscreen ? (
           <TrafficLightControls bridge={bridge} />
